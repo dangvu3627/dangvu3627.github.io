@@ -70,6 +70,12 @@ const linkProps = href ? { href, target: '_blank', rel: 'noopener' } : {};
     opacity: 1;
     transform: none;
   }
+  /* The guide drone marks the card it is leading to. */
+  .tgt.drone-lock::before,
+  .tgt.drone-lock::after {
+    opacity: 1;
+    transform: none;
+  }
   @media (hover: hover) {
     .tgt:hover {
       border-color: var(--line-strong);

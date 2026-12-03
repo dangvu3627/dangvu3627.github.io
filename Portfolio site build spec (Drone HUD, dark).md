@@ -184,7 +184,7 @@ All copy lives in `src/data/site.ts` so Sam can update the site without touching
 export const profile = {
   name: 'Sam Vu',
   tagline: 'Computer Science (Co-op) at the University of Waterloo · Digital Hardware Specialization · Embedded flight software at WARG',
-  about: '', // Sam writes this; render a visible TODO in dev only
+  about: 'An aspired dreamer who wants to put things to the sky', 
   education: 'B.CS (Co-op) · Sep 2026 – May 2031',
   award: "President's Scholarship of Distinction (2026)",
   email: 'dangvu3627@gmail.com',

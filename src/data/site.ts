@@ -153,6 +153,21 @@ export const fov = {
   lock: 'TGT LOCK',
 };
 
+/** Status callouts shown beside the guide drone (decorative). */
+export const droneLabels = {
+  takeoff: 'TAKEOFF',
+  landing: 'LANDING',
+  landed: 'LANDED',
+  lock: 'TGT LOCK',
+  patrol: 'PATROL',
+  spotted: 'BOGEY',
+  charge: 'ENGAGE',
+  hit: 'BONK!',
+  miss: 'MISSED',
+  knocked: 'HEY!',
+  recover: 'RECOVERING',
+};
+
 /** Hero buttons and contact copy. */
 export const cta = {
   resume: 'Resume',

@@ -1,0 +1,1115 @@
+---
+import { droneLabels } from '../data/site';
+
+/*
+ * A small 3D quadcopter (CSS 3D boxes, no WebGL) that guides visitors around the page.
+ * It powers up on the bottom-left corner, takes off, and flies curved, eased paths to
+ * whichever target (hero portrait or a card) is at the reading line as the page
+ * scrolls, marking it with target brackets. It always stays inside the viewport. On station it keeps busy: hops to another spot around the target,
+ * scouts a few points on screen and comes back, or lands on the target and later
+ * takes off again. Take-off and landing are signalled with prop spin-up/down, a
+ * downwash ring, a landing-pad marker and a HUD callout.
+ *
+ * It also plays with the cursor: now and then it spots it, winds up, charges, and
+ * bounces off with a stagger and a drop in altitude. Swipe through it fast and it
+ * gets knocked away the same way. It glances at the cursor when it comes close. Decorative: fine pointers only,
+ * and not shown under reduced motion.
+ */
+
+type Face = { w: number; h: number; t: string; c: string };
+
+/** Faces of a w×d×h box (x across, y nose-to-tail, z up) sitting on z0. */
+function box(w: number, d: number, h: number, z0 = 0): Face[] {
+  const zc = z0 + h / 2;
+  return [
+    { w, h: d, t: `translateZ(${z0}px)`, c: 'f-bot' },
+    { w, h: d, t: `translateZ(${z0 + h}px)`, c: 'f-top' },
+    { w, h, t: `translate3d(0, ${-d / 2}px, ${zc}px) rotateX(90deg)`, c: 'f-ns' },
+    { w, h, t: `translate3d(0, ${d / 2}px, ${zc}px) rotateX(90deg)`, c: 'f-ns' },
+    { w: h, h: d, t: `translate3d(${-w / 2}px, 0, ${zc}px) rotateY(90deg)`, c: 'f-ew' },
+    { w: h, h: d, t: `translate3d(${w / 2}px, 0, ${zc}px) rotateY(90deg)`, c: 'f-ew' },
+  ];
+}
+
+const ARM = 64; // motor-to-motor diagonal
+const R = ARM / 2 / Math.SQRT2; // motor offset on x and y
+const motors = [
+  [-R, -R],
+  [R, -R],
+  [-R, R],
+  [R, R],
+];
+
+type Part = { cls: string; t?: string; faces: Face[] };
+const parts: Part[] = [
+  { cls: 'arm', t: 'rotateZ(45deg)', faces: box(4, ARM, 3, 4) },
+  { cls: 'arm', t: 'rotateZ(-45deg)', faces: box(4, ARM, 3, 4) },
+  { cls: 'hull', faces: box(20, 30, 8, 2) },
+  { cls: 'batt', faces: box(12, 18, 5, 10) },
+  { cls: 'cam', t: 'translateY(-17px)', faces: box(9, 6, 6, 3) },
+  ...motors.map(([x, y]) => ({
+    cls: 'motor',
+    t: `translate(${x}px, ${y}px)`,
+    faces: box(7, 7, 7, 4),
+  })),
+];
+---
+
+<span class="drone-spark" data-drone-spark aria-hidden="true"></span>
+<div class="drone" data-drone data-labels={JSON.stringify(droneLabels)} aria-hidden="true">
+  <span class="drone__label mono" data-drone-label></span>
+  <div class="drone__cam">
+    <div class="drone__pad" data-drone-pad></div>
+    <div class="drone__shadow" data-drone-shadow></div>
+    <div class="drone__ring" data-drone-ring></div>
+    <div class="drone__tilt" data-drone-tilt>
+      <div class="drone__yaw" data-drone-yaw>
+        <div class="drone__model" data-drone-model>
+          {parts.map((p) => (
+            <div class:list={['part', p.cls]} style={p.t ? `transform: ${p.t}` : undefined}>
+              {p.faces.map((f) => (
+                <i
+                  class={f.c}
+                  style={`width:${f.w}px;height:${f.h}px;margin:${-f.h / 2}px 0 0 ${-f.w / 2}px;transform:${f.t}`}
+                />
+              ))}
+            </div>
+          ))}
+          {motors.map(([x, y], i) => (
+            <div class="part" style={`transform: translate3d(${x}px, ${y}px, 12px)`}>
+              <i class:list={['prop', { 'prop--ccw': i === 1 || i === 2 }]}>
+                <b />
+              </i>
+            </div>
+          ))}
+          <div class="part" style="transform: translate3d(0, -20.2px, 6px) rotateX(90deg)">
+            <i class="lens"></i>
+          </div>
+          <div class="part" style="transform: translate3d(0, -9px, 10.2px)">
+            <i class="led"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .drone {
+    --spin: 0; /* 0 parked .. 1 full rpm; drives the prop blur */
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1000;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 400ms ease;
+    perspective: 520px;
+    will-change: transform;
+  }
+  .drone.is-on {
+    opacity: 1;
+  }
+  .drone__cam,
+  .drone__cam * {
+    transform-style: preserve-3d;
+  }
+  /* Camera looks down at the drone from in front and above */
+  .drone__cam {
+    position: absolute;
+    transform: rotateX(54deg);
+  }
+  .drone__model {
+    position: absolute;
+  }
+  .drone__model.is-touch {
+    animation: touch 420ms var(--ease-out);
+  }
+  .part {
+    position: absolute;
+  }
+  .part > i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+  }
+
+  /* Flat-shaded faces, light from above-front */
+  .f-top {
+    background: #4a525a;
+  }
+  .f-ns {
+    background: #2b3136;
+  }
+  .f-ew {
+    background: #22272b;
+  }
+  .f-bot {
+    background: #15181b;
+  }
+  .hull .f-top {
+    background: #d9dde0;
+  }
+  .hull .f-ns {
+    background: #9aa2a8;
+  }
+  .hull .f-ew {
+    background: #7d858b;
+  }
+  .batt .f-top {
+    background: #31373c;
+    box-shadow: inset 0 -5px 0 var(--accent);
+  }
+  .motor .f-top {
+    background: #8d969e;
+    border-radius: 50%;
+  }
+  .motor .f-ns,
+  .motor .f-ew {
+    border-radius: 2px;
+  }
+
+  /* Props are turned from script; the disc fades in as they reach speed */
+  .prop {
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      oklch(1 0 0 / calc(var(--spin) * 0.1)),
+      oklch(1 0 0 / calc(var(--spin) * 0.04)) 80%,
+      transparent
+    );
+    border: 1px solid oklch(1 0 0 / calc(var(--spin) * 0.14));
+  }
+  .prop b {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    border-radius: 2px;
+    background: oklch(0.85 0.01 230);
+    opacity: calc(0.95 - var(--spin) * 0.4);
+  }
+  .lens {
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #6c7a86, #0b0d0f 70%);
+  }
+  .led {
+    width: 3px;
+    height: 3px;
+    margin: -1.5px 0 0 -1.5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px 1px var(--accent);
+    animation: blink 1.2s steps(1) infinite;
+  }
+
+  /* ---- Ground plane (34px below the airborne drone): shadow, downwash, landing pad ---- */
+  .drone__shadow,
+  .drone__ring,
+  .drone__pad {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .drone__shadow {
+    width: 70px;
+    height: 70px;
+    margin: -35px 0 0 -35px;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.65), transparent);
+    transform: translateZ(-34px);
+  }
+  .drone__ring {
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    border: 1.5px solid oklch(1 0 0 / 0.55);
+    transform: translateZ(-33.5px);
+    opacity: 0;
+  }
+  .drone__ring.is-pulse {
+    animation: downwash 650ms var(--ease-out);
+  }
+  .drone__pad {
+    width: 54px;
+    height: 54px;
+    margin: -27px 0 0 -27px;
+    border: 1.5px dashed var(--accent);
+    transform: translateZ(-33.8px);
+    opacity: 0;
+  }
+  .drone__pad::before,
+  .drone__pad::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    background: var(--accent);
+  }
+  .drone__pad::before {
+    width: 14px;
+    height: 1.5px;
+    margin: -0.75px 0 0 -7px;
+  }
+  .drone__pad::after {
+    width: 1.5px;
+    height: 14px;
+    margin: -7px 0 0 -0.75px;
+  }
+  .drone__pad.is-in {
+    animation:
+      pad-in 520ms var(--ease-out) both,
+      pad-turn 4s linear infinite;
+  }
+  .drone__pad.is-out {
+    animation: pad-out 380ms ease both;
+  }
+
+  /* HUD callout beside the drone */
+  .drone__label {
+    position: absolute;
+    left: 30px;
+    top: -54px;
+    padding: 2px 7px;
+    border-left: 2px solid var(--accent);
+    background: rgb(10 11 12 / 0.75);
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    opacity: 0;
+  }
+  .drone__label.is-left {
+    left: auto;
+    right: 30px;
+  }
+  .drone__label.is-show {
+    animation: callout 420ms steps(1, end) both;
+  }
+
+  @keyframes touch {
+    35% {
+      scale: 1.05 1.05 0.78;
+    }
+  }
+  @keyframes downwash {
+    from {
+      opacity: 0.9;
+      scale: 0.35;
+    }
+    to {
+      opacity: 0;
+      scale: 1.9;
+    }
+  }
+  @keyframes pad-in {
+    from {
+      opacity: 0;
+      scale: 2.2;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  @keyframes pad-turn {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @keyframes pad-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+  @keyframes callout {
+    0% {
+      opacity: 0;
+    }
+    20%,
+    60%,
+    100% {
+      opacity: 1;
+    }
+    40% {
+      opacity: 0.2;
+    }
+  }
+  /* Impact burst where the drone hits the cursor */
+  .drone-spark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1001;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .drone-spark::before,
+  .drone-spark::after {
+    content: '';
+    position: absolute;
+    left: -18px;
+    top: -18px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .drone-spark::before {
+    border: 2px solid var(--accent);
+  }
+  /* Eight short rays */
+  .drone-spark::after {
+    background: repeating-conic-gradient(var(--accent) 0 6deg, transparent 6deg 45deg);
+    mask: radial-gradient(closest-side, transparent 55%, #000 58%, #000 100%, transparent);
+  }
+  .drone-spark.is-hit::before {
+    animation: spark-ring 420ms var(--ease-out);
+  }
+  .drone-spark.is-hit::after {
+    animation: spark-rays 380ms var(--ease-out);
+  }
+  @keyframes spark-ring {
+    from {
+      opacity: 1;
+      scale: 0.2;
+    }
+    to {
+      opacity: 0;
+      scale: 1.5;
+    }
+  }
+  @keyframes spark-rays {
+    from {
+      opacity: 1;
+      scale: 0.5;
+      rotate: 0deg;
+    }
+    to {
+      opacity: 0;
+      scale: 1.6;
+      rotate: 20deg;
+    }
+  }
+
+  @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    .drone-spark,
+    .drone {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const el = document.querySelector<HTMLElement>('[data-drone]');
+  const tiltEl = el?.querySelector<HTMLElement>('[data-drone-tilt]');
+  const yawEl = el?.querySelector<HTMLElement>('[data-drone-yaw]');
+  const modelEl = el?.querySelector<HTMLElement>('[data-drone-model]');
+  const shadowEl = el?.querySelector<HTMLElement>('[data-drone-shadow]');
+  const ringEl = el?.querySelector<HTMLElement>('[data-drone-ring]');
+  const padEl = el?.querySelector<HTMLElement>('[data-drone-pad]');
+  const labelEl = el?.querySelector<HTMLElement>('[data-drone-label]');
+  const sparkEl = document.querySelector<HTMLElement>('[data-drone-spark]');
+  const ok = matchMedia('(hover: hover) and (pointer: fine)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (
+    el &&
+    tiltEl &&
+    yawEl &&
+    modelEl &&
+    shadowEl &&
+    ringEl &&
+    padEl &&
+    labelEl &&
+    sparkEl &&
+    ok.matches &&
+    !reduce.matches
+  ) {
+    const LABELS = JSON.parse(el.dataset.labels ?? '{}') as Record<string, string>;
+    const TAKEOFF_AT = 700; // power-up on the corner begins while the hero boots
+    const EDGE = 56; // keep the whole drone inside the page
+    const LIFT = 36; // px of altitude between flying and sitting on the ground plane
+    const GROUND_DY = 28; // the ground point sits this far below the drone's anchor on screen
+    const MAX_TILT = 24;
+    const HYSTERESIS = 32; // px a new target must win by, so it doesn't flicker between two
+    const FOCUS_Y = 0.42; // reading line, as a fraction of viewport height
+    const TOP_GAP = 84; // keep clear of the sticky HUD bar
+    const BOTTOM_GAP = 50;
+
+    type Perch = { edge: 'top' | 'right'; f: number };
+    type Goal =
+      | { kind: 'perch'; t: HTMLElement; pr: Perch }
+      | { kind: 'land'; t: HTMLElement }
+      | { kind: 'point'; x: number; y: number };
+    type Mode =
+      | 'grounded'
+      | 'spinup'
+      | 'climb'
+      | 'air'
+      | 'pad'
+      | 'descend'
+      // playing with the cursor
+      | 'windup'
+      | 'charge'
+      | 'tumble';
+    const PLAY_COOLDOWN = 7000;
+    const HIT_RADIUS = 24;
+
+    const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+    const rand = (a: number, b: number) => a + Math.random() * (b - a);
+    const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
+    const docW = () => document.documentElement.clientWidth;
+    /** The visible band, in page coordinates, the drone must stay within. */
+    const view = () => ({
+      l: scrollX + EDGE,
+      r: scrollX + docW() - EDGE,
+      t: scrollY + TOP_GAP,
+      b: scrollY + innerHeight - BOTTOM_GAP,
+    });
+    const inView = (p: { x: number; y: number }) => {
+      const v = view();
+      return { x: clamp(p.x, v.l, v.r), y: clamp(p.y, v.t, v.b) };
+    };
+    const isInView = (p: { x: number; y: number }) => {
+      const v = view();
+      return p.x >= v.l && p.x <= v.r && p.y >= v.t && p.y <= v.b;
+    };
+
+    const targets = (): HTMLElement[] =>
+      Array.from(document.querySelectorAll<HTMLElement>('[data-drone-target], .tgt'));
+
+    // ---------- State ----------
+    // Flight path ("base") in page coordinates so scrolling carries the drone with the page;
+    // the drawn position adds hover sway on top.
+    let bx = EDGE + 20;
+    let by = scrollY + innerHeight - EDGE - 10;
+    let bvx = 0;
+    let bvy = 0;
+    let x = bx;
+    let y = by;
+    let svx = 0;
+    let svy = 0;
+    let yaw = 45;
+    let alt = 0; // 0 on the ground .. 1 cruising
+    let spin = 0; // prop speed 0..1
+    let climbFrom = 0;
+
+    let mode: Mode = 'grounded';
+    let modeAt = 0;
+    let groundedUntil = Infinity;
+    let pulsedTwice = false;
+
+    let target: HTMLElement | null = null; // what we're guiding the visitor to
+    let goal: Goal | null = null; // where the current flight goes
+    let pending: Goal | null = null; // flight to start once airborne
+    let queue: Goal[] = []; // scouting waypoints, then back to the target
+    let x0 = bx;
+    let y0 = by;
+    let v0x = 0;
+    let v0y = 0;
+    let arc = 0;
+    let t0 = 0;
+    let dur = 1;
+    let arrived = true;
+    let nextAct = Infinity; // when to pick the next on-station activity
+    let launched = false;
+    let mouse: { x: number; y: number } | null = null;
+    let last = 0;
+    let announce = false; // call out the lock when we first reach a new target
+    let mouseAt = -Infinity; // last time the mouse moved
+    let mouseV = 0; // its speed, px/ms
+    // Free-flight physics for play: velocity (px/ms), yaw spin (deg/ms), whether it got hit.
+    let pvx = 0;
+    let pvy = 0;
+    let yawSpin = 0;
+    let fell = false;
+    let lastPlay = -Infinity;
+    let saidRecover = false;
+
+    const props = Array.from(el.querySelectorAll<HTMLElement>('.prop')).map((p) => ({
+      p,
+      dir: p.classList.contains('prop--ccw') ? -1 : 1,
+      a: Math.random() * 180,
+    }));
+    const phase = Array.from({ length: 4 }, () => rand(0, Math.PI * 2));
+
+    // ---------- Signals ----------
+    let labelTimer = 0;
+    const say = (key: string, hold = 1400) => {
+      clearTimeout(labelTimer);
+      labelEl.textContent = LABELS[key] ?? '';
+      labelEl.classList.remove('is-show');
+      void labelEl.offsetWidth; // restart the flicker
+      labelEl.classList.add('is-show');
+      if (hold > 0) labelTimer = window.setTimeout(() => labelEl.classList.remove('is-show'), hold);
+    };
+    const restart = (node: HTMLElement, cls: string) => {
+      node.classList.remove(cls);
+      void node.offsetWidth;
+      node.classList.add(cls);
+    };
+    const pulse = () => restart(ringEl, 'is-pulse');
+    const pad = (on: boolean) => {
+      padEl.classList.remove(on ? 'is-out' : 'is-in');
+      if (on) restart(padEl, 'is-in');
+      else if (padEl.classList.contains('is-in')) restart(padEl, 'is-out');
+    };
+
+    // ---------- Geometry ----------
+    const rectOf = (t: HTMLElement) => {
+      const r = t.getBoundingClientRect();
+      return {
+        l: r.left + scrollX,
+        t: r.top + scrollY,
+        r: r.right + scrollX,
+        b: r.bottom + scrollY,
+        w: r.width,
+        h: r.height,
+      };
+    };
+    /** Where a goal is on the page; goalPoint() also pulls it into view. */
+    const rawPoint = (g: Goal) => {
+      if (g.kind === 'point') return { x: g.x, y: g.y };
+      const r = rectOf(g.t);
+      if (g.kind === 'land') {
+        // Touch down inside the target, near its top-right corner.
+        return {
+          x: clamp(r.r - Math.min(60, r.w * 0.25), EDGE, docW() - EDGE),
+          y: r.t + Math.min(56, r.h * 0.3) - GROUND_DY,
+        };
+      }
+      const top = g.pr.edge === 'top';
+      return {
+        x: clamp(top ? r.l + r.w * g.pr.f : r.r + 8, EDGE, docW() - EDGE),
+        y: top ? r.t - 10 : r.t + Math.min(r.h * g.pr.f, 160),
+      };
+    };
+    const goalPoint = (g: Goal) => {
+      const p = rawPoint(g);
+      // A tall target whose top has scrolled away: perch down its right side, in view.
+      if (g.kind === 'perch' && p.y < view().t) {
+        const r = rectOf(g.t);
+        const yy = Math.min(Math.max(r.t, view().t) + 70 + g.pr.f * 60, r.b - 20);
+        return inView({ x: r.r + 8, y: yy });
+      }
+      return inView(p);
+    };
+    const centerOf = (t: HTMLElement) => {
+      const r = rectOf(t);
+      return { x: (r.l + r.r) / 2, y: (r.t + r.b) / 2 };
+    };
+    const cursor = () => (mouse ? { x: mouse.x + scrollX, y: mouse.y + scrollY } : null);
+    const playing = () => mode === 'windup' || mode === 'charge' || mode === 'tumble';
+    const angleTo = (tx: number, ty: number) => (Math.atan2(tx - x, -(ty - y)) * 180) / Math.PI;
+    const perch = (t: HTMLElement, any = true): Goal => ({
+      kind: 'perch',
+      t,
+      pr:
+        any && Math.random() < 0.4
+          ? { edge: 'right', f: rand(0.1, 0.9) }
+          : { edge: 'top', f: rand(any ? 0.45 : 0.75, 1) },
+    });
+
+    // ---------- Target choice ----------
+    const distTo = (r: DOMRect, px: number, py: number) =>
+      Math.hypot(Math.max(r.left - px, 0, px - r.right), Math.max(r.top - py, 0, py - r.bottom));
+    /** The on-screen target nearest the reading line (screen center, a bit above middle). */
+    const pick = (): HTMLElement | null => {
+      const px = innerWidth / 2;
+      const py = innerHeight * FOCUS_Y;
+      let best: HTMLElement | null = null;
+      let bestD = Infinity;
+      let curD = Infinity;
+      for (const t of targets()) {
+        const r = t.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight || r.width === 0) continue;
+        const d = distTo(r, px, py);
+        if (t === target) curD = d;
+        if (d < bestD) {
+          bestD = d;
+          best = t;
+        }
+      }
+      if (best && best !== target && curD !== Infinity && curD - bestD < HYSTERESIS) return target;
+      return best ?? target;
+    };
+
+    // ---------- Flight ----------
+    const flyTo = (g: Goal, now: number) => {
+      goal = g;
+      // Start from where the drone is actually drawn (the base may have scrolled off).
+      ({ x: bx, y: by } = inView({ x: bx, y: by }));
+      const p = goalPoint(g);
+      const dist = Math.hypot(p.x - bx, p.y - by);
+      const short = g.kind === 'perch' && g.t === target && dist < 260;
+      x0 = bx;
+      y0 = by;
+      v0x = bvx;
+      v0y = bvy;
+      t0 = now;
+      arc = (Math.random() < 0.5 ? -1 : 1) * Math.min(dist * rand(0.18, 0.34), short ? 70 : 170);
+      dur = short ? clamp(700 + dist * 1.6, 900, 1800) : clamp(600 + dist * 0.8, 800, 1900);
+      arrived = false;
+      nextAct = Infinity;
+    };
+
+    const setMode = (m: Mode, now: number) => {
+      mode = m;
+      modeAt = now;
+      if (m === 'spinup') {
+        say('takeoff', 1600);
+        pulse();
+        pulsedTwice = false;
+      } else if (m === 'climb') {
+        climbFrom = alt;
+      } else if (m === 'pad') {
+        pad(true);
+        say('landing', 0);
+      } else if (m === 'grounded') {
+        pad(false);
+        pulse();
+        restart(modelEl, 'is-touch');
+        say('landed', 1300);
+        groundedUntil = now + rand(3500, 6500);
+      }
+    };
+
+    /** Fly to g, taking off first if needed (or aborting a landing). */
+    const go = (g: Goal, now: number) => {
+      if (mode === 'air') return flyTo(g, now);
+      pending = g;
+      if (mode === 'grounded') setMode('spinup', now);
+      else if (mode === 'pad') {
+        pad(false);
+        labelEl.classList.remove('is-show');
+        mode = 'air';
+        flyTo(g, now);
+        pending = null;
+      } else if (mode === 'descend') {
+        pad(false);
+        say('takeoff', 1200);
+        setMode('climb', now);
+      }
+    };
+
+    const lock = (t: HTMLElement | null) => {
+      if (t === target) return;
+      target?.classList.remove('drone-lock');
+      target = t;
+      t?.classList.add('drone-lock');
+    };
+
+    const retarget = () => {
+      if (!launched || playing()) return;
+      const t = pick();
+      if (!t || t === target) return;
+      lock(t);
+      queue = [];
+      announce = true;
+      go(perch(t, false), performance.now());
+    };
+
+    // ---------- Play ----------
+    /** Spot the cursor, back off a touch, then charge it. */
+    const engage = (now: number) => {
+      lastPlay = now;
+      queue = [];
+      goal = null;
+      pvx = bvx;
+      pvy = bvy;
+      setMode('windup', now);
+      say('spotted', 700);
+    };
+
+    /** Bounce off (hit), or get knocked away by a fast swipe. */
+    const tumble = (now: number, vx: number, vy: number, hard: boolean) => {
+      lastPlay = now;
+      queue = [];
+      goal = null;
+      pvx = vx;
+      pvy = vy;
+      fell = hard;
+      saidRecover = false;
+      yawSpin = hard ? (Math.random() < 0.5 ? -1 : 1) * rand(0.9, 1.5) : 0;
+      if (hard) {
+        pulse();
+        restart(modelEl, 'is-touch');
+      }
+      setMode('tumble', now);
+    };
+
+    const hitAt = (hx: number, hy: number) => {
+      sparkEl.style.transform = `translate(${hx}px, ${hy}px)`;
+      restart(sparkEl, 'is-hit');
+    };
+
+    /** Back to guiding after play: head for whatever is nearest the cursor now. */
+    const resume = (now: number) => {
+      mode = 'air';
+      modeAt = now;
+      const t = pick() ?? target;
+      lock(t);
+      if (t) flyTo(perch(t), now);
+    };
+
+    // ---------- On-station activities ----------
+    const scout = (now: number, t: HTMLElement) => {
+      // 1–3 points on screen near the target, leaning right, then back.
+      const home = goalPoint(perch(t));
+      const n = 1 + Math.floor(Math.random() * 3);
+      const pts: Goal[] = Array.from({ length: n }, () => ({
+        kind: 'point',
+        x: clamp(home.x + rand(-300, 420), EDGE + 30, docW() - EDGE - 30),
+        y: clamp(home.y + rand(-220, 300), scrollY + 110, scrollY + innerHeight - 90),
+      }));
+      queue = [...pts.slice(1), perch(t)];
+      flyTo(pts[0]!, now);
+    };
+
+    const patrolRight = (now: number, t: HTMLElement) => {
+      // Sweep down (or up) the right side of the screen, then back.
+      const n = 2 + Math.floor(Math.random() * 2);
+      const lo = Math.max(docW() * 0.7, docW() - 340);
+      const hi = docW() - EDGE - 16;
+      const down = Math.random() < 0.5;
+      const pts: Goal[] = Array.from({ length: n }, (_, i) => {
+        const f = (i + rand(0.2, 0.8)) / n;
+        return {
+          kind: 'point',
+          x: rand(lo, hi),
+          y: scrollY + 110 + (innerHeight - 210) * (down ? f : 1 - f),
+        };
+      });
+      queue = [...pts.slice(1), perch(t)];
+      flyTo(pts[0]!, now);
+      say('patrol', 1000);
+    };
+
+    const canPlay = (now: number) =>
+      !!mouse && now - mouseAt < 10000 && now - lastPlay > PLAY_COOLDOWN;
+
+    /** Something to do while on station. */
+    const act = (now: number) => {
+      if (!target) return;
+      const r = Math.random();
+      if (r < 0.15) flyTo(perch(target), now);
+      else if (r < 0.3) scout(now, target);
+      else if (r < 0.52) patrolRight(now, target);
+      else if (r < 0.75 && isInView(rawPoint({ kind: 'land', t: target })))
+        flyTo({ kind: 'land', t: target }, now);
+      else if (r >= 0.75 && canPlay(now)) engage(now);
+      else patrolRight(now, target);
+    };
+
+    // ---------- Frame ----------
+    const frame = (now: number) => {
+      const dt = Math.min(40, now - (last || now - 16));
+      last = now;
+      const pbx = bx;
+      const pby = by;
+      const px = x;
+      const py = y;
+      const age = now - modeAt;
+
+      // Base position: follow the current flight (it holds at its end point when done).
+      if (goal && !playing()) {
+        const p = goalPoint(goal);
+        const s = clamp((now - t0) / dur, 0, 1);
+        const s2 = s * s;
+        const s3 = s2 * s;
+        bx = (2 * s3 - 3 * s2 + 1) * x0 + (s3 - 2 * s2 + s) * dur * v0x + (3 * s2 - 2 * s3) * p.x;
+        by = (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * dur * v0y + (3 * s2 - 2 * s3) * p.y;
+        // Sideways bow; sin² is flat at both ends, so no jolt on departure or arrival.
+        const len = Math.hypot(p.x - x0, p.y - y0) || 1;
+        const bow = arc * Math.sin(Math.PI * s) ** 2;
+        bx += (-(p.y - y0) / len) * bow;
+        by += ((p.x - x0) / len) * bow;
+
+        if (s >= 1 && !arrived && mode === 'air') {
+          arrived = true;
+          if (goal.kind === 'land') setMode('pad', now);
+          else if (goal.kind === 'point') {
+            const next = queue.shift();
+            if (next)
+              setTimeout(
+                () => mode === 'air' && goal?.kind === 'point' && flyTo(next, performance.now()),
+                rand(250, 700),
+              );
+          } else {
+            if (announce) say('lock', 1200);
+            announce = false;
+            nextAct = now + rand(2200, 4200);
+          }
+        }
+      }
+
+      // Mode timeline: rotor speed and altitude.
+      switch (mode) {
+        case 'grounded':
+          alt = 0;
+          spin = Math.max(0, spin - dt / 1100);
+          if (launched && target) {
+            // Lift off when it's time, or when the page scrolls the landing spot out of view.
+            const away = goal?.kind === 'land' && !isInView(rawPoint(goal));
+            if (now >= groundedUntil || away) go(perch(target), now);
+          }
+          break;
+        case 'spinup':
+          alt = 0;
+          spin = Math.min(1, spin + dt / 650);
+          if (age > 380 && !pulsedTwice) {
+            pulsedTwice = true;
+            pulse();
+          }
+          if (age >= 750) setMode('climb', now);
+          break;
+        case 'climb': {
+          spin = 1;
+          const p = clamp(age / 800, 0, 1);
+          alt = climbFrom + (1 - climbFrom) * ease(p);
+          if (p >= 1) {
+            mode = 'air';
+            if (pending) flyTo(pending, now);
+            pending = null;
+          }
+          break;
+        }
+        case 'air': {
+          alt = 1;
+          spin = 1;
+          if (now >= nextAct) act(now);
+          // Curious: if the cursor lingers close while on station, sometimes go for it.
+          const c = cursor();
+          if (
+            c &&
+            arrived &&
+            goal?.kind === 'perch' &&
+            canPlay(now) &&
+            Math.hypot(c.x - x, c.y - y) < 200 &&
+            Math.random() < dt / 3500
+          )
+            engage(now);
+          break;
+        }
+        case 'windup': {
+          // Lean back away from the cursor, nose on it.
+          alt = 1;
+          spin = 1;
+          const c = cursor();
+          if (!c) {
+            resume(now);
+            break;
+          }
+          const d = Math.hypot(c.x - bx, c.y - by) || 1;
+          const k = 1 - Math.exp(-dt / 120);
+          pvx += ((-(c.x - bx) / d) * 0.07 - pvx) * k;
+          pvy += ((-(c.y - by) / d) * 0.07 - pvy) * k;
+          bx += pvx * dt;
+          by += pvy * dt;
+          if (age >= 450) {
+            setMode('charge', now);
+            say('charge', 700);
+          }
+          break;
+        }
+        case 'charge': {
+          // Home in on the cursor, accelerating.
+          alt = 1;
+          spin = 1;
+          const c = cursor();
+          if (!c) {
+            resume(now);
+            break;
+          }
+          const dx = c.x - bx;
+          const dy = c.y - by;
+          const d = Math.hypot(dx, dy) || 1;
+          const top = Math.min(1.6, 0.3 + age * 0.004);
+          const k = 1 - Math.exp(-dt / 70);
+          pvx += ((dx / d) * top - pvx) * k;
+          pvy += ((dy / d) * top - pvy) * k;
+          bx += pvx * dt;
+          by += pvy * dt;
+          if (Math.hypot(c.x - bx, c.y - by) < HIT_RADIUS) {
+            // Bounce straight back off it, a little to one side.
+            const sp = Math.hypot(pvx, pvy);
+            const side = rand(-0.4, 0.4);
+            hitAt(c.x, c.y);
+            say('hit', 900);
+            tumble(
+              now,
+              (-dx / d + (-dy / d) * side) * sp * 0.6,
+              (-dy / d + (dx / d) * side) * sp * 0.6,
+              true,
+            );
+          } else if (age > 1100) {
+            say('miss', 900);
+            tumble(now, pvx * 0.6, pvy * 0.6, false);
+          }
+          break;
+        }
+        case 'tumble': {
+          // Coast on momentum with drag; after a hit, spin, stagger and drop, then recover.
+          spin = 1;
+          const drag = Math.exp(-dt / 380);
+          pvx *= drag;
+          pvy *= drag;
+          bx += pvx * dt;
+          by += pvy * dt;
+          // Bounce off the edges of the view
+          const v = view();
+          if (bx < v.l || bx > v.r) {
+            bx = clamp(bx, v.l, v.r);
+            pvx = -pvx * 0.6;
+          }
+          if (by < v.t || by > v.b) {
+            by = clamp(by, v.t, v.b);
+            pvy = -pvy * 0.6;
+          }
+          yaw += yawSpin * dt;
+          yawSpin *= Math.exp(-dt / 600);
+          if (fell) {
+            if (age < 280) alt = 1 - 0.65 * (1 - (1 - age / 280) ** 2);
+            else if (age < 560) alt = 0.35;
+            else alt = 0.35 + 0.65 * ease(clamp((age - 560) / 750, 0, 1));
+            if (age < 600) spin = 0.55 + 0.25 * Math.sin(age * 0.06); // sputter
+            if (age > 750 && !saidRecover) {
+              saidRecover = true;
+              say('recover', 900);
+            }
+          }
+          if (age >= (fell ? 1400 : 700)) resume(now);
+          break;
+        }
+        case 'pad':
+          alt = 1;
+          if (age >= 600) setMode('descend', now);
+          break;
+        case 'descend': {
+          const p = clamp(age / 1150, 0, 1);
+          alt = 1 - ease(p);
+          if (p >= 1) setMode('grounded', now);
+          break;
+        }
+      }
+
+      bvx = (bx - pbx) / dt;
+      bvy = (by - pby) / dt;
+      // Hover sway, scaled by altitude so the drone is still once it sits down.
+      const w = alt * (launched ? clamp((now - launchAt) / 1200, 0, 1) : 0);
+      x =
+        bx + w * (11 * Math.sin(now * 0.0011 + phase[0]!) + 5 * Math.sin(now * 0.0029 + phase[1]!));
+      y =
+        by + w * (7 * Math.sin(now * 0.0013 + phase[2]!) + 3 * Math.sin(now * 0.0037 + phase[3]!));
+
+      // Never leave the viewport: if the page scrolls faster than it flies, it rides the edge.
+      ({ x, y } = inView({ x, y }));
+
+      const k = 1 - Math.exp(-dt / 90);
+      svx += ((x - px) / dt - svx) * k;
+      svy += ((y - py) / dt - svy) * k;
+
+      // Yaw: nose along travel when moving fast, toward the target when slow.
+      const speed = Math.hypot(svx, svy);
+      const c = cursor();
+      const near = c && Math.hypot(c.x - x, c.y - y) < 240 && now - mouseAt < 4000;
+      let want: number | null = null;
+      if (mode === 'tumble')
+        want = null; // spinning freely
+      else if (mode === 'windup' && c) want = angleTo(c.x, c.y);
+      else if (speed > 0.12) want = (Math.atan2(svx, -svy) * 180) / Math.PI;
+      else if (mode === 'grounded') want = null;
+      else if (near && c)
+        want = angleTo(c.x, c.y); // glance at the cursor
+      else if (target) {
+        const tc = centerOf(target);
+        want = angleTo(tc.x, tc.y);
+      }
+      if (want !== null) {
+        const d = ((((want - yaw) % 360) + 540) % 360) - 180;
+        yaw += d * (1 - Math.exp(-dt / 260));
+      }
+
+      let roll = clamp(svx * 34, -MAX_TILT, MAX_TILT) * alt;
+      let pitch = clamp(-svy * 34, -MAX_TILT, MAX_TILT) * alt;
+      if (mode === 'tumble' && fell) {
+        const wob = 26 * Math.exp(-age / 450);
+        roll += wob * Math.sin(age * 0.03);
+        pitch += wob * Math.cos(age * 0.023);
+      }
+      const bob = 1.6 * Math.sin(now * 0.0026) * alt;
+
+      for (const pr of props) {
+        pr.a = (pr.a + pr.dir * Math.min(spin * 4.4 * dt, 80)) % 360;
+        pr.p.style.rotate = `${pr.a}deg`;
+      }
+      el.style.setProperty('--spin', spin.toFixed(3));
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      tiltEl.style.transform = `translateZ(${(alt - 1) * LIFT + bob}px) rotateX(${pitch}deg) rotateY(${roll}deg)`;
+      yawEl.style.transform = `rotateZ(${yaw}deg)`;
+      shadowEl.style.opacity = String(0.5 + 0.5 * (1 - alt));
+      shadowEl.style.scale = String(0.78 + 0.32 * alt);
+      labelEl.classList.toggle('is-left', x > docW() - 190);
+
+      requestAnimationFrame(frame);
+    };
+
+    addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const now = performance.now();
+        const dtm = Math.max(8, now - mouseAt);
+        const mvx = mouse ? (e.clientX - mouse.x) / dtm : 0;
+        const mvy = mouse ? (e.clientY - mouse.y) / dtm : 0;
+        mouseV = dtm < 100 ? Math.hypot(mvx, mvy) : 0;
+        mouse = { x: e.clientX, y: e.clientY };
+        mouseAt = now;
+        // A fast swipe through the airborne drone knocks it away.
+        const c = cursor()!;
+        if (
+          launched &&
+          alt > 0.7 &&
+          (mode === 'air' || mode === 'pad' || mode === 'windup') &&
+          now - lastPlay > 1200 &&
+          mouseV > 0.9 &&
+          Math.hypot(c.x - x, c.y - y) < 30
+        ) {
+          if (mode === 'pad') pad(false);
+          const k = Math.min(1.8, mouseV * 0.7) / mouseV;
+          hitAt(c.x, c.y);
+          say('knocked', 900);
+          tumble(now, mvx * k, mvy * k, true);
+        }
+      },
+      { passive: true },
+    );
+    addEventListener('scroll', retarget, { passive: true });
+    addEventListener('resize', retarget, { passive: true });
+
+    // Sit powered-down on the corner, then spin up, lift off and head for the nearest target.
+    let launchAt = 0;
+    requestAnimationFrame(frame);
+    requestAnimationFrame(() => el.classList.add('is-on'));
+    setTimeout(() => {
+      launched = true;
+      launchAt = performance.now() + 1400;
+      retarget();
+    }, TAKEOFF_AT);
+  }
+</script>

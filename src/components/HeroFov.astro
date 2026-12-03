@@ -12,7 +12,9 @@ const showTodo = !profile.about && isDev;
  *  260  telemetry readouts flicker in, 60ms apart
  *  380  crosshair focuses; 480 horizon draws outward from it (450)
  *  950  portrait resolves; 1000 target brackets lock onto it (380)
- * 1000  reticle fades away (250), clear before text arrives; 1300 "TARGET ACQUIRED" tag
+ * 1000  reticle fades away (250), clear before text arrives
+ * 1000  brackets snap in while flickering (acquiring); 1300 "TARGET ACQUIRED" tag strobes on
+ * 2200+ every 3.2s the lock re-acquires: brackets kick out and flicker, tag blinks with them
  * 1100+ name, line, buttons, about content enter 80ms apart (500 each) -> done ~1.85s
  */
 const t = (ms: number) => `--d: ${ms}ms`;
@@ -91,7 +93,7 @@ const bottomStart = fov.top.length + 2;
       </div>
     </div>
 
-    <div class="hero__target">
+    <div class="hero__target" data-drone-target>
       <div class="hero__photo">
         {hasPhoto ? (
           <img
@@ -469,11 +471,17 @@ const bottomStart = fov.top.length + 2;
   .hero__photo {
     animation: resolve 450ms var(--ease) 950ms both;
   }
+  /* transform = travel in, opacity = acquire strobe, translate = periodic re-lock */
   .lock {
-    animation: lock-on 380ms var(--ease-out) 1000ms both;
+    animation:
+      lock-on 380ms var(--ease-out) 1000ms both,
+      lock-strobe 600ms steps(1, end) 1000ms both,
+      relock 3.2s linear 2200ms infinite;
   }
   .hero__tag {
-    animation: tele-on 360ms steps(1, end) 1300ms both;
+    animation:
+      tag-strobe 700ms steps(1, end) 1300ms both,
+      tag-relock 3.2s steps(1, end) 2200ms infinite;
   }
   .enter {
     animation: enter 500ms var(--ease) both;
@@ -544,8 +552,94 @@ const bottomStart = fov.top.length + 2;
   }
   @keyframes lock-on {
     from {
-      opacity: 0;
       transform: translate(var(--lx), var(--ly));
+    }
+  }
+  /* Hard on/off flashes while the seeker settles, then solid */
+  @keyframes lock-strobe {
+    0% {
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+    24% {
+      opacity: 0.15;
+    }
+    36% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.2;
+    }
+    62% {
+      opacity: 1;
+    }
+    76% {
+      opacity: 0.35;
+    }
+    86%,
+    100% {
+      opacity: 1;
+    }
+  }
+  /* A quick re-acquire at the start of each cycle, then holds steady */
+  @keyframes relock {
+    0%,
+    14%,
+    100% {
+      translate: 0 0;
+      opacity: 1;
+    }
+    2% {
+      opacity: 0.2;
+    }
+    4% {
+      translate: calc(var(--lx) * 0.22) calc(var(--ly) * 0.22);
+      opacity: 1;
+    }
+    7% {
+      opacity: 0.25;
+    }
+    9% {
+      translate: 0 0;
+      opacity: 1;
+    }
+    11% {
+      opacity: 0.4;
+    }
+  }
+  @keyframes tag-strobe {
+    0% {
+      opacity: 0;
+    }
+    10%,
+    30%,
+    50%,
+    75% {
+      opacity: 1;
+    }
+    20%,
+    40% {
+      opacity: 0;
+    }
+    65% {
+      opacity: 0.3;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes tag-relock {
+    0%,
+    6%,
+    12%,
+    100% {
+      opacity: 1;
+    }
+    2%,
+    8% {
+      opacity: 0.15;
     }
   }
   @keyframes enter {

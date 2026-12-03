@@ -7,6 +7,7 @@ import ExperienceItem from '../components/ExperienceItem.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import SkillGroup from '../components/SkillGroup.astro';
 import ContactFooter from '../components/ContactFooter.astro';
+import CursorDrone from '../components/CursorDrone.astro';
 import { sections, experience, projects, skills } from '../data/site';
 
 const sec = (id: string) => sections.find((s) => s.id === id)!;
@@ -64,6 +65,7 @@ const sk = sec('skills');
     </div>
   </main>
   <ContactFooter />
+  <CursorDrone />
   <script>
     import '../scripts/hud.ts';
   </script>
