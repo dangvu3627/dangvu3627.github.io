@@ -77,7 +77,7 @@ export const projects: Project[] = [
     name: 'Arduino Quadcopter',
     date: 'Nov 2025',
     url: 'https://github.com/dangvu3627/Arduino-Drone',
-    image: '/img/projects/quadcopter.webp',
+    image: '/img/projects/drone.webp',
     desc: 'Quadcopter built and flight-tested on an Arduino Nano with an MPU6050 IMU, plus a custom 6-channel 2.4 GHz controller and a receiver with a 1 s failsafe.',
     tags: ['C++', 'Arduino', 'nRF24L01', 'MPU6050', 'ESCs'],
   },
