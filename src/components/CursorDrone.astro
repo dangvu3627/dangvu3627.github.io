@@ -12,7 +12,11 @@ import { droneLabels } from '../data/site';
  *
  * It also plays with the cursor: now and then it spots it, winds up, charges, and
  * bounces off with a stagger and a drop in altitude. Swipe through it fast and it
- * gets knocked away the same way. It glances at the cursor when it comes close. Decorative: fine pointers only,
+ * gets knocked away the same way. It glances at the cursor when it comes close.
+ *
+ * Click the drone to shoot it: it takes the hit, tumbles, and often retaliates.
+ * It can also lock onto the cursor (closing reticle) and fire homing missiles
+ * with a smoke trail that explode on the cursor. Decorative: fine pointers only,
  * and not shown under reduced motion.
  */
 
@@ -56,8 +60,15 @@ const parts: Part[] = [
 ---
 
 <span class="drone-spark" data-drone-spark aria-hidden="true"></span>
+<span class="drone-reticle" data-drone-reticle aria-hidden="true">
+  <i></i>
+  <i></i>
+  <i></i>
+  <i></i>
+</span>
 <div class="drone" data-drone data-labels={JSON.stringify(droneLabels)} aria-hidden="true">
   <span class="drone__label mono" data-drone-label></span>
+  <span class="drone__hit" data-drone-hit></span>
   <div class="drone__cam">
     <div class="drone__pad" data-drone-pad></div>
     <div class="drone__shadow" data-drone-shadow></div>
@@ -348,6 +359,18 @@ const parts: Part[] = [
       opacity: 0.2;
     }
   }
+  /* Clickable area over the drone (the rest of it lets clicks through) */
+  .drone__hit {
+    position: absolute;
+    left: -30px;
+    top: -30px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    pointer-events: auto;
+    cursor: crosshair;
+  }
+
   /* Impact burst where the drone hits the cursor */
   .drone-spark {
     position: absolute;
@@ -407,9 +430,289 @@ const parts: Part[] = [
   }
 
   @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    .drone-reticle,
     .drone-spark,
     .drone {
       display: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* Created from script, so these can't be scoped. */
+  .drone-missile,
+  .drone-puff,
+  .drone-boom {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1001;
+    pointer-events: none;
+  }
+  /* Nose points along +x; the script rotates it to its heading */
+  .drone-missile {
+    width: 18px;
+    height: 4px;
+    margin: -2px 0 0 -9px;
+    border-radius: 1px 3px 3px 1px;
+    background: linear-gradient(90deg, #5c656d 0 18%, #e3e6e8 18% 78%, var(--accent) 78%);
+  }
+  .drone-missile::before {
+    /* tail fins */
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -2px;
+    width: 4px;
+    height: 8px;
+    background: #5c656d;
+    clip-path: polygon(0 0, 100% 30%, 100% 70%, 0 100%);
+  }
+  .drone-missile.is-lit::after {
+    /* motor flame */
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: -1px;
+    width: 12px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side at 70% 50%,
+      #fff,
+      #ffb347 40%,
+      rgb(255 59 59 / 0.6) 70%,
+      transparent
+    );
+    animation: drone-flame 60ms steps(2) infinite;
+  }
+  .drone-puff {
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 50%;
+    background: rgb(205 210 214 / 0.32);
+    animation: drone-puff 700ms ease-out forwards;
+  }
+  .drone-boom {
+    width: 0;
+    height: 0;
+  }
+  .drone-boom::before,
+  .drone-boom::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+  }
+  .drone-boom::before {
+    /* flash */
+    left: -22px;
+    top: -22px;
+    width: 44px;
+    height: 44px;
+    background: radial-gradient(
+      closest-side,
+      #fff,
+      #ffb347 35%,
+      rgb(255 59 59 / 0.7) 60%,
+      transparent
+    );
+    animation: drone-flash 420ms ease-out forwards;
+  }
+  .drone-boom::after {
+    /* shock ring */
+    left: -30px;
+    top: -30px;
+    width: 60px;
+    height: 60px;
+    border: 2px solid var(--accent);
+    animation: drone-shock 520ms var(--ease-out) forwards;
+  }
+  /* Smoke left behind by an explosion: blocky pixel particles (Minecraft-style).
+     Flat squares with a 2px bevel and a faint pixel grain; they drift up and shrink
+     away in stepped frames rather than fading. */
+  .drone-smoke {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1001;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .drone-smoke i {
+    position: absolute;
+    left: calc(var(--x) - var(--s) / 2);
+    top: calc(var(--y) - var(--s) / 2);
+    width: var(--s);
+    height: var(--s);
+    background:
+      repeating-conic-gradient(rgb(0 0 0 / 0.1) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
+      var(--c);
+    box-shadow:
+      inset 2px 2px 0 rgb(255 255 255 / 0.28),
+      inset -2px -2px 0 rgb(0 0 0 / 0.28);
+    scale: 0;
+    animation:
+      drone-rise var(--life) cubic-bezier(0.15, 0.6, 0.4, 1) var(--delay) forwards,
+      drone-frames var(--life) steps(1, end) var(--delay) forwards;
+  }
+  /* Glows like an ember for its first frames */
+  .drone-smoke i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #ffae3b;
+    box-shadow: inset -2px -2px 0 #e0432f;
+    animation: drone-ember var(--life) steps(1, end) var(--delay) forwards;
+  }
+  @keyframes drone-rise {
+    to {
+      translate: var(--dx) var(--dy);
+    }
+  }
+  /* Sprite frames: pop in, hold, then shrink away in hard steps */
+  @keyframes drone-frames {
+    0% {
+      scale: 0.5;
+    }
+    8% {
+      scale: 1;
+    }
+    55% {
+      scale: 0.75;
+    }
+    70% {
+      scale: 0.5;
+    }
+    85% {
+      scale: 0.25;
+    }
+    100% {
+      scale: 0;
+    }
+  }
+  @keyframes drone-ember {
+    0% {
+      opacity: 1;
+    }
+    12% {
+      opacity: 0.5;
+    }
+    20%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* Lock reticle on the cursor: four brackets close in and flicker, then hold */
+  .drone-reticle {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1002;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .drone-reticle i {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border: 0 solid var(--accent);
+  }
+  .drone-reticle i:nth-child(1) {
+    left: -18px;
+    top: -18px;
+    border-width: 2px 0 0 2px;
+    --rx: -14px;
+    --ry: -14px;
+  }
+  .drone-reticle i:nth-child(2) {
+    right: -18px;
+    top: -18px;
+    border-width: 2px 2px 0 0;
+    --rx: 14px;
+    --ry: -14px;
+  }
+  .drone-reticle i:nth-child(3) {
+    left: -18px;
+    bottom: -18px;
+    border-width: 0 0 2px 2px;
+    --rx: -14px;
+    --ry: 14px;
+  }
+  .drone-reticle i:nth-child(4) {
+    right: -18px;
+    bottom: -18px;
+    border-width: 0 2px 2px 0;
+    --rx: 14px;
+    --ry: 14px;
+  }
+  .drone-reticle.is-locking {
+    opacity: 1;
+    animation: drone-strobe 900ms steps(1, end) both;
+  }
+  .drone-reticle.is-locking i {
+    animation: drone-close 900ms var(--ease-out) both;
+  }
+  .drone-reticle.is-locked {
+    opacity: 1;
+    animation: blink 0.5s steps(1) infinite;
+  }
+  @keyframes drone-close {
+    from {
+      translate: var(--rx) var(--ry);
+      rotate: 0deg;
+    }
+  }
+  @keyframes drone-strobe {
+    0%,
+    30%,
+    55%,
+    80% {
+      opacity: 1;
+    }
+    15%,
+    42%,
+    68% {
+      opacity: 0.2;
+    }
+  }
+  @keyframes drone-flame {
+    50% {
+      scale: 0.7 0.8;
+    }
+  }
+  @keyframes drone-puff {
+    from {
+      opacity: 1;
+      scale: 0.6;
+    }
+    to {
+      opacity: 0;
+      scale: 2.4;
+    }
+  }
+  @keyframes drone-flash {
+    from {
+      opacity: 1;
+      scale: 0.3;
+    }
+    to {
+      opacity: 0;
+      scale: 1.6;
+    }
+  }
+  @keyframes drone-shock {
+    from {
+      opacity: 1;
+      scale: 0.2;
+    }
+    to {
+      opacity: 0;
+      scale: 1.8;
     }
   }
 </style>
@@ -424,6 +727,8 @@ const parts: Part[] = [
   const padEl = el?.querySelector<HTMLElement>('[data-drone-pad]');
   const labelEl = el?.querySelector<HTMLElement>('[data-drone-label]');
   const sparkEl = document.querySelector<HTMLElement>('[data-drone-spark]');
+  const reticleEl = document.querySelector<HTMLElement>('[data-drone-reticle]');
+  const hitEl = el?.querySelector<HTMLElement>('[data-drone-hit]');
   const ok = matchMedia('(hover: hover) and (pointer: fine)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -437,6 +742,8 @@ const parts: Part[] = [
     padEl &&
     labelEl &&
     sparkEl &&
+    reticleEl &&
+    hitEl &&
     ok.matches &&
     !reduce.matches
   ) {
@@ -466,7 +773,8 @@ const parts: Part[] = [
       // playing with the cursor
       | 'windup'
       | 'charge'
-      | 'tumble';
+      | 'tumble'
+      | 'aim';
     const PLAY_COOLDOWN = 7000;
     const HIT_RADIUS = 24;
 
@@ -540,6 +848,22 @@ const parts: Part[] = [
     let fell = false;
     let lastPlay = -Infinity;
     let saidRecover = false;
+    let revenge = false; // fire back after being shot
+    let lastShot = -Infinity; // last time the visitor clicked the drone
+
+    type Missile = {
+      el: HTMLElement;
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      born: number;
+      puffAt: number;
+      tracking: boolean; // has lined up on the cursor at least once
+      closest: number; // nearest it has come to the cursor, px
+      ballistic: boolean; // overshot (or ran long): stop steering, fly straight to the screen edge
+    };
+    const missiles: Missile[] = [];
 
     const props = Array.from(el.querySelectorAll<HTMLElement>('.prop')).map((p) => ({
       p,
@@ -614,7 +938,8 @@ const parts: Part[] = [
       return { x: (r.l + r.r) / 2, y: (r.t + r.b) / 2 };
     };
     const cursor = () => (mouse ? { x: mouse.x + scrollX, y: mouse.y + scrollY } : null);
-    const playing = () => mode === 'windup' || mode === 'charge' || mode === 'tumble';
+    const playing = () =>
+      mode === 'windup' || mode === 'charge' || mode === 'tumble' || mode === 'aim';
     const angleTo = (tx: number, ty: number) => (Math.atan2(tx - x, -(ty - y)) * 180) / Math.PI;
     const perch = (t: HTMLElement, any = true): Goal => ({
       kind: 'perch',
@@ -758,6 +1083,141 @@ const parts: Part[] = [
       restart(sparkEl, 'is-hit');
     };
 
+    // ---------- Missiles ----------
+    const spawn = (cls: string, px: number, py: number, life: number) => {
+      const n = document.createElement('span');
+      n.className = cls;
+      n.style.transform = `translate(${px}px, ${py}px)`;
+      document.body.append(n);
+      setTimeout(() => n.remove(), life);
+      return n;
+    };
+
+    /** Lock onto the cursor (closing reticle), then fire. */
+    const aim = (now: number, angry: boolean) => {
+      lastPlay = now;
+      queue = [];
+      goal = null;
+      pvx = bvx;
+      pvy = bvy;
+      setMode('aim', now);
+      say(angry ? 'payback' : 'locking', 800);
+      if (mouse) reticleEl.style.transform = `translate(${mouse.x}px, ${mouse.y}px)`;
+      reticleEl.classList.remove('is-locked');
+      restart(reticleEl, 'is-locking');
+    };
+
+    const fire = (now: number) => {
+      const c = cursor();
+      // Kick it off sideways-down from the drone, toward the target side; the motor lights after a beat.
+      const dir = c && c.x < x ? -1 : 1;
+      const m: Missile = {
+        el: document.createElement('span'),
+        x: x + dir * 10,
+        y: y + 8,
+        vx: bvx + dir * 0.12,
+        vy: bvy + 0.08,
+        born: now,
+        puffAt: now,
+        tracking: false,
+        closest: Infinity,
+        ballistic: false,
+      };
+      m.el.className = 'drone-missile';
+      document.body.append(m.el);
+      missiles.push(m);
+      // Recoil
+      pvx -= dir * 0.12;
+      pvy -= 0.04;
+    };
+
+    /**
+     * Blocky, pixel-art smoke (think Minecraft explosion particles): flat-shaded squares
+     * on a 2px grid that pop out, drift up, and shrink away in stepped frames.
+     */
+    const SMOKE = ['#ececec', '#d2d2d2', '#b4b4b4', '#979797', '#7b7b7b'];
+    const snap = (v: number) => Math.round(v / 2) * 2;
+    const smoke = (px: number, py: number) => {
+      const n = spawn('drone-smoke', snap(px), snap(py), 2200);
+      const count = 9;
+      for (let i = 0; i < count; i++) {
+        const b = document.createElement('i');
+        const a = rand(0, Math.PI * 2);
+        const r = i === 0 ? 0 : rand(4, 16);
+        const size = [8, 10, 12, 14, 16][Math.floor(rand(0, 5))]!;
+        b.style.cssText =
+          `--s:${size}px;--c:${SMOKE[Math.floor(rand(0, SMOKE.length))]};` +
+          `--x:${snap(Math.cos(a) * r)}px;--y:${snap(Math.sin(a) * r * 0.8)}px;` +
+          `--dx:${snap(Math.cos(a) * r * 0.8 + rand(-4, 4))}px;--dy:${-snap(rand(18, 40))}px;` +
+          `--life:${Math.round(rand(900, 1500))}ms;--delay:${Math.round(rand(60, 220))}ms`;
+        n.append(b);
+      }
+    };
+
+    const boom = (m: Missile) => {
+      spawn('drone-boom', m.x, m.y, 600);
+      smoke(m.x, m.y);
+      m.el.remove();
+    };
+
+    const stepMissiles = (now: number, dt: number) => {
+      // Screen edges in page coordinates
+      const L = scrollX + 2;
+      const R = scrollX + docW() - 2;
+      const T = scrollY + 2;
+      const B = scrollY + innerHeight - 2;
+      for (let i = missiles.length - 1; i >= 0; i--) {
+        const m = missiles[i]!;
+        const age = now - m.born;
+        const c = cursor();
+        if (age > 160) {
+          // Motor lit: accelerate, and steer toward the cursor at a limited rate until it's
+          // dodged. Once the cursor is behind the nose it's a miss: no turning back (that's
+          // what made it circle the cursor), it just flies on until it hits the screen edge.
+          m.el.classList.add('is-lit');
+          const sp = Math.min(1.2, Math.hypot(m.vx, m.vy) + 0.0024 * dt);
+          let h = Math.atan2(m.vy, m.vx);
+          if (c && !m.ballistic) {
+            const want = Math.atan2(c.y - m.y, c.x - m.x);
+            const d = Math.atan2(Math.sin(want - h), Math.cos(want - h));
+            const dist = Math.hypot(c.x - m.x, c.y - m.y);
+            if (Math.abs(d) < 0.35) m.tracking = true;
+            if (m.tracking) m.closest = Math.min(m.closest, dist);
+            // It's a miss once it has lined up and then overshot or flown past its closest
+            // point, or simply run long. It never turns back, so it can't circle the cursor.
+            const passed = m.tracking && (Math.abs(d) > Math.PI / 2 || dist > m.closest + 30);
+            if (passed || age > 1400) m.ballistic = true;
+            else h += clamp(d, -0.0065 * dt, 0.0065 * dt);
+          }
+          m.vx = Math.cos(h) * sp;
+          m.vy = Math.sin(h) * sp;
+          if (now - m.puffAt > 22) {
+            m.puffAt = now;
+            spawn('drone-puff', m.x - Math.cos(h) * 10, m.y - Math.sin(h) * 10, 720);
+          }
+        } else {
+          m.vy += 0.0006 * dt; // drop off the rail
+        }
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.el.style.transform = `translate(${m.x}px, ${m.y}px) rotate(${Math.atan2(m.vy, m.vx)}rad)`;
+
+        const hit = !m.ballistic && c && Math.hypot(c.x - m.x, c.y - m.y) < 14;
+        const edge = m.x <= L || m.x >= R || m.y <= T || m.y >= B;
+        if (hit || edge) {
+          if (edge) {
+            // Blow up right at the edge it struck
+            m.x = clamp(m.x, L + 6, R - 6);
+            m.y = clamp(m.y, T + 6, B - 6);
+          }
+          boom(m);
+          missiles.splice(i, 1);
+          say(hit ? 'splash' : 'miss', 900);
+          if (!missiles.length) reticleEl.classList.remove('is-locked', 'is-locking');
+        }
+      }
+    };
+
     /** Back to guiding after play: head for whatever is nearest the cursor now. */
     const resume = (now: number) => {
       mode = 'air';
@@ -812,8 +1272,10 @@ const parts: Part[] = [
       else if (r < 0.56) patrolLeft(now, target);
       else if (r < 0.78 && isInView(rawPoint({ kind: 'land', t: target })))
         flyTo({ kind: 'land', t: target }, now);
-      else if (r >= 0.78 && canPlay(now)) engage(now);
-      else patrolLeft(now, target);
+      else if (r >= 0.78 && canPlay(now)) {
+        if (Math.random() < 0.5) engage(now);
+        else aim(now, false);
+      } else patrolLeft(now, target);
     };
 
     // ---------- Frame ----------
@@ -963,6 +1425,30 @@ const parts: Part[] = [
           }
           break;
         }
+        case 'aim': {
+          // Hold position, nose on the cursor, reticle closing; then fire (sometimes a pair).
+          alt = 1;
+          spin = 1;
+          const drag = Math.exp(-dt / 200);
+          pvx *= drag;
+          pvy *= drag;
+          bx += pvx * dt;
+          by += pvy * dt;
+          if (!mouse) {
+            reticleEl.classList.remove('is-locking', 'is-locked');
+            resume(now);
+            break;
+          }
+          if (age >= 900) {
+            reticleEl.classList.remove('is-locking');
+            reticleEl.classList.add('is-locked');
+            say('fire', 900);
+            fire(now);
+            if (Math.random() < 0.4) setTimeout(() => fire(performance.now()), 240);
+            resume(now);
+          }
+          break;
+        }
         case 'tumble': {
           // Coast on momentum with drag; after a hit, spin, stagger and drop, then recover.
           spin = 1;
@@ -993,7 +1479,13 @@ const parts: Part[] = [
               say('recover', 900);
             }
           }
-          if (age >= (fell ? 1400 : 700)) resume(now);
+          if (age >= (fell ? 1400 : 700)) {
+            if (revenge && mouse) {
+              revenge = false;
+              mode = 'air';
+              aim(now, true);
+            } else resume(now);
+          }
           break;
         }
         case 'pad':
@@ -1031,7 +1523,7 @@ const parts: Part[] = [
       let want: number | null = null;
       if (mode === 'tumble')
         want = null; // spinning freely
-      else if (mode === 'windup' && c) want = angleTo(c.x, c.y);
+      else if ((mode === 'windup' || mode === 'aim') && c) want = angleTo(c.x, c.y);
       else if (speed > 0.12) want = (Math.atan2(svx, -svy) * 180) / Math.PI;
       else if (mode === 'grounded') want = null;
       else if (near && c)
@@ -1065,6 +1557,10 @@ const parts: Part[] = [
       shadowEl.style.opacity = String(0.5 + 0.5 * (1 - alt));
       shadowEl.style.scale = String(0.78 + 0.32 * alt);
       labelEl.classList.toggle('is-left', x > docW() - 190);
+      // The body sinks toward its shadow as it lands; keep the click target on it.
+      hitEl.style.translate = `0 ${(1 - alt) * GROUND_DY}px`;
+      if (mouse) reticleEl.style.transform = `translate(${mouse.x}px, ${mouse.y}px)`;
+      stepMissiles(now, dt);
 
       requestAnimationFrame(frame);
     };
@@ -1099,6 +1595,41 @@ const parts: Part[] = [
       },
       { passive: true },
     );
+    // Click the drone to shoot it.
+    hitEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !launched) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastShot < 250) return;
+      lastShot = now;
+      hitAt(e.pageX, e.pageY);
+      if (mode === 'grounded' || mode === 'spinup') {
+        // Startled off the pad.
+        say('knocked', 900);
+        revenge = Math.random() < 0.5;
+        if (mode === 'grounded' && target) go(perch(target), now);
+        return;
+      }
+      if (mode === 'aim') reticleEl.classList.remove('is-locking');
+      if (mode === 'pad' || mode === 'descend') pad(false);
+      // Knocked away from where it was hit.
+      let dx = x - e.pageX;
+      let dy = y - e.pageY;
+      const d = Math.hypot(dx, dy);
+      if (d < 4) {
+        const a = rand(0, Math.PI * 2);
+        dx = Math.cos(a);
+        dy = Math.sin(a);
+      } else {
+        dx /= d;
+        dy /= d;
+      }
+      say('ouch', 900);
+      revenge = Math.random() < 0.65;
+      if (mode === 'descend') alt = Math.max(alt, 0.4);
+      tumble(now, dx * 0.9, dy * 0.9, true);
+    });
+
     addEventListener('scroll', retarget, { passive: true });
     addEventListener('resize', retarget, { passive: true });
 

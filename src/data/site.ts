@@ -40,7 +40,7 @@ export const profile: Profile = {
   // Digital Hardware Specialization left out until admission is confirmed.
   tagline:
     'Computer Science (Co-op) at the University of Waterloo · Embedded Flight Software at WARG',
-  about: '', // Sam writes this; render a visible TODO in dev only
+  about: 'An aspiring dreamer who wants to put things to the sky',
   education: 'B.CS (Co-op) · Sep 2026 – May 2031',
   award: "President's Scholarship of Distinction (2026)",
   email: 'dangvu3627@gmail.com',
@@ -166,6 +166,11 @@ export const droneLabels = {
   miss: 'MISSED',
   knocked: 'HEY!',
   recover: 'RECOVERING',
+  ouch: 'OUCH!',
+  payback: 'PAYBACK',
+  locking: 'LOCKING',
+  fire: 'FOX 2',
+  splash: 'SPLASH',
 };
 
 /** Hero buttons and contact copy. */
