@@ -1,17 +1,24 @@
 ---
 import TargetCard from './TargetCard.astro';
 import type { Experience } from '../data/site';
+import { publicAssetExists } from '../lib/assets';
 
 interface Props {
   job: Experience;
 }
 const { job } = Astro.props;
+const hasImage = !!job.image && publicAssetExists(job.image);
 ---
 
 <TargetCard as="article" class="job">
   <div class="job__when mono">
     <span class="job__dates">{job.dates}</span>
     <span>{job.place}</span>
+    {hasImage && (
+      <div class="job__shot">
+        <img src={job.image} alt="" width="960" height="480" loading="lazy" decoding="async" />
+      </div>
+    )}
   </div>
   <div class="job__what">
     <h3 class="job__role">{job.role}</h3>
@@ -37,6 +44,21 @@ const { job } = Astro.props;
     gap: 2px;
     font-size: 13px;
     color: var(--text-3);
+  }
+  .job__shot {
+    margin-top: 14px;
+    aspect-ratio: 2 / 1;
+    border-radius: var(--radius-chip);
+    overflow: hidden;
+  }
+  .job__shot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    outline: 1px solid var(--image-outline);
+    outline-offset: -1px;
+    border-radius: inherit;
   }
   .job__dates {
     white-space: nowrap;

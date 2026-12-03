@@ -16,6 +16,8 @@ export interface Experience {
   org: string;
   dates: string;
   place: string;
+  /** Optional 2:1 cover, root-relative to /public */
+  image?: string;
   points: string[];
 }
 
@@ -54,6 +56,7 @@ export const experience: Experience[] = [
     org: 'Waterloo Aerial Robotics Group (WARG)',
     dates: 'Sep 2026 – Present',
     place: 'Waterloo, ON',
+    image: '/img/experience/warg.webp',
     points: [
       'Developing a CAN blackbox logger in C on STM32 to record flight-system CAN traffic for debugging',
       'Wrote STM32 firmware reading an MCP3004 ADC over SPI and mapping each reading to a PWM output',
