@@ -20,6 +20,8 @@ const showTodo = !profile.about && isDev;
 const t = (ms: number) => `--d: ${ms}ms`;
 const tele = (i: number) => `--i: ${i}`;
 const bottomStart = fov.top.length + 2;
+// One line per clause ("… University of Waterloo" / "… at WARG"), so neither breaks mid-phrase.
+const taglineParts = profile.tagline.split(' · ');
 ---
 
 <section id="top" data-sec="hero" class="hero" aria-labelledby="hero-name">
@@ -65,7 +67,12 @@ const bottomStart = fov.top.length + 2;
         {profile.name}
       </h1>
       <p class="hero__tagline enter" style={t(1180)}>
-        {profile.tagline}
+        {taglineParts.map((part, i) => (
+          <>
+            {i > 0 && <span class="visually-hidden"> · </span>}
+            <span class="hero__tl">{part}</span>
+          </>
+        ))}
       </p>
       <div class="hero__actions enter" style={t(1260)}>
         <div class="hero__row">
@@ -84,7 +91,6 @@ const bottomStart = fov.top.length + 2;
         </a>
       </div>
       <div class="hero__about enter" style={t(1340)}>
-        {profile.about && <p class="hero__bio">{profile.about}</p>}
         {showTodo && <p class="hero__bio hero__todo">{meta.aboutTodo}</p>}
         <ul class="hero__meta mono">
           <li>{profile.education}</li>
@@ -93,30 +99,37 @@ const bottomStart = fov.top.length + 2;
       </div>
     </div>
 
-    <div class="hero__target" data-drone-target>
-      <div class="hero__photo">
-        {hasPhoto ? (
-          <img
-            src={profile.photo}
-            alt={meta.portraitAlt}
-            width="560"
-            height="700"
-            fetchpriority="high"
-            decoding="async"
-          />
-        ) : (
-          <div class="hero__placeholder" role="img" aria-label={meta.portraitAlt}>
-            {meta.photoPlaceholder}
-          </div>
-        )}
+    <div class="hero__side">
+      <div class="hero__target" data-drone-target>
+        <div class="hero__photo">
+          {hasPhoto ? (
+            <img
+              src={profile.photo}
+              alt={meta.portraitAlt}
+              width="560"
+              height="700"
+              fetchpriority="high"
+              decoding="async"
+            />
+          ) : (
+            <div class="hero__placeholder" role="img" aria-label={meta.portraitAlt}>
+              {meta.photoPlaceholder}
+            </div>
+          )}
+        </div>
+        <span class="lock lock--tl" aria-hidden="true"></span>
+        <span class="lock lock--tr" aria-hidden="true"></span>
+        <span class="lock lock--bl" aria-hidden="true"></span>
+        <span class="lock lock--br" aria-hidden="true"></span>
+        <span class="hero__tag mono" aria-hidden="true">
+          {fov.label}
+        </span>
       </div>
-      <span class="lock lock--tl" aria-hidden="true"></span>
-      <span class="lock lock--tr" aria-hidden="true"></span>
-      <span class="lock lock--bl" aria-hidden="true"></span>
-      <span class="lock lock--br" aria-hidden="true"></span>
-      <span class="hero__tag mono" aria-hidden="true">
-        {fov.label}
-      </span>
+      {profile.about && (
+        <p class="hero__bio enter" style={t(1340)}>
+          {profile.about}
+        </p>
+      )}
     </div>
   </div>
 </section>
@@ -293,10 +306,21 @@ const bottomStart = fov.top.length + 2;
   }
   .hero__tagline {
     margin-top: 16px;
-    max-width: 34em;
     font-size: 18px;
     color: var(--text-2);
-    text-wrap: balance;
+  }
+  .hero__tl {
+    display: block;
+    white-space: nowrap;
+  }
+  /* Right column: portrait, then the About line underneath it */
+  .hero__side {
+    display: flex;
+    flex-direction: column;
+    width: 280px;
+  }
+  .hero__side .hero__bio {
+    margin-top: 22px;
   }
   .hero__actions {
     display: inline-grid;
@@ -318,7 +342,7 @@ const bottomStart = fov.top.length + 2;
     max-width: 62ch;
     color: var(--text-2);
   }
-  .hero__bio + .hero__meta {
+  .hero__todo + .hero__meta {
     margin-top: 16px;
   }
   .hero__todo {
@@ -679,9 +703,18 @@ const bottomStart = fov.top.length + 2;
     .hero__bio {
       margin-inline: auto;
     }
+    /* Stacked: portrait with its About line first, then the text */
+    .hero__side {
+      display: contents;
+    }
     .hero__target {
       order: -1;
       width: 168px;
+    }
+    .hero__side .hero__bio {
+      order: -1;
+      max-width: 30em;
+      margin-top: 0;
     }
     .hero__tag {
       left: 50%;
@@ -714,6 +747,11 @@ const bottomStart = fov.top.length + 2;
     }
     .hero__tagline {
       font-size: 16px;
+      text-wrap: balance;
+    }
+    /* Too narrow to hold a clause per line */
+    .hero__tl {
+      white-space: normal;
     }
     .btn {
       padding: 0 16px;
