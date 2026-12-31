@@ -1,5 +1,7 @@
 ---
 import TargetCard from './TargetCard.astro';
+import DemoVideo from './DemoVideo.astro';
+import Rich from './Rich.astro';
 import type { Project } from '../data/site';
 import { publicAssetExists } from '../lib/assets';
 
@@ -7,48 +9,83 @@ interface Props {
   project: Project;
 }
 const { project: p } = Astro.props;
-const hasImage = publicAssetExists(p.image);
+const main = p.links[0];
 ---
 
-<TargetCard as="article" href={p.url} class="proj">
-  <div class="proj__shot">
-    {hasImage ? (
-      <img src={p.image} alt="" width="960" height="480" loading="lazy" decoding="async" />
+<TargetCard
+  as="article"
+  id={p.id}
+  class:list={['proj', { 'proj--lead': p.lead, 'proj--demo': p.video }]}
+>
+  <h3 class="pane__title">
+    {main ? (
+      <a class="proj__main" href={main.href} target="_blank" rel="noopener">
+        {p.name}
+      </a>
     ) : (
-      <span class="proj__ph mono" aria-hidden="true">
-        {p.name}
-      </span>
+      p.name
     )}
-  </div>
-  <div class="proj__body">
-    <div class="proj__head">
-      <h3 class="proj__name">
-        {p.name}
-        {p.url && <span class="visually-hidden"> (opens repository)</span>}
-      </h3>
-      <span class="proj__date mono">{p.date}</span>
+  </h3>
+  <div class="proj__cols">
+    {p.video ? (
+      <DemoVideo src={p.video.src} poster={p.image} label={p.video.label} />
+    ) : (
+      <div class="proj__shot">
+        {publicAssetExists(p.image) ? (
+          <img src={p.image} alt="" width="960" height="480" loading="lazy" decoding="async" />
+        ) : (
+          <span class="proj__ph" aria-hidden="true">
+            {p.name}
+          </span>
+        )}
+      </div>
+    )}
+    <div class="proj__body">
+      <p class="proj__what">{p.what}</p>
+      <ul class="points">
+        {p.points.map((x) => (
+          <li>
+            <Rich text={x} />
+          </li>
+        ))}
+      </ul>
+      <p class="proj__tags">{p.tags.join(', ')}</p>
+      <div class="proj__foot">
+        <div class="proj__links">
+          {p.links.map((l) => (
+            <a href={l.href} target="_blank" rel="noopener">
+              {l.label}
+              <span class="visually-hidden">for {p.name}</span>
+            </a>
+          ))}
+        </div>
+        <span class="proj__date">{p.date}</span>
+      </div>
     </div>
-    <p class="proj__desc">{p.desc}</p>
-    <ul class="proj__tags mono" aria-label="Technologies">
-      {p.tags.map((t) => (
-        <li>{t}</li>
-      ))}
-    </ul>
   </div>
 </TargetCard>
 
 <style>
-  .proj {
-    display: flex;
-    flex-direction: column;
+  .proj__cols {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 32px;
+    padding-top: 14px;
+  }
+  .proj--lead .proj__cols {
+    grid-template-columns: 420px minmax(0, 1fr);
+  }
+  .proj--demo .proj__cols {
+    grid-template-columns: 500px minmax(0, 1fr);
+  }
+  .proj--lead .pane__title {
+    font-size: 28px;
   }
   .proj__shot {
-    aspect-ratio: 16 / 8;
+    align-self: start;
+    margin-bottom: 18px;
+    aspect-ratio: 2 / 1;
     background: var(--surface-2);
-    border-bottom: 1px solid var(--line-card);
-    /* Concentric with the card: 6px outer radius minus its 1px border */
-    border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
-    overflow: hidden;
   }
   .proj__shot img {
     width: 100%;
@@ -58,52 +95,94 @@ const hasImage = publicAssetExists(p.image);
     outline-offset: -1px;
   }
   .proj__ph {
-    display: flex;
+    display: grid;
     height: 100%;
-    align-items: center;
-    justify-content: center;
+    place-items: center;
     color: var(--text-3);
-    font-size: 13px;
-  }
-  .proj__body {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 20px 22px 22px;
-  }
-  .proj__head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-  }
-  .proj__name {
-    font-size: 18px;
-    line-height: 1.4;
-    font-weight: 600;
-  }
-  .proj__date {
-    font-size: 12px;
-    color: var(--text-3);
-    white-space: nowrap;
-  }
-  .proj__desc {
-    color: var(--text-card);
     font-size: 15px;
   }
+  .proj__what {
+    margin-bottom: 12px;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .proj__tags,
+  .proj__date {
+    font-size: 14px;
+    color: var(--text-3);
+  }
   .proj__tags {
+    margin-top: 12px;
+  }
+  .proj__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+  /* The title link covers the whole pane; the links below sit above it. */
+  .proj__main {
+    text-decoration: none;
+  }
+  .proj__main::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .proj__links {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin: 4px 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: 12px;
-    color: var(--text-2);
+    gap: 0 20px;
   }
-  .proj__tags li {
-    border: 1px solid #2a3036;
-    padding: 3px 8px;
-    border-radius: var(--radius-chip);
+  .proj__links a {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  @media (max-width: 1100px) {
+    .proj--lead .proj__cols,
+    .proj--demo .proj__cols {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 28px;
+    }
+  }
+  @media (max-width: 700px) {
+    .proj--lead .pane__title {
+      font-size: 22px;
+    }
+    .proj__cols,
+    .proj--lead .proj__cols,
+    .proj--demo .proj__cols {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .proj--demo .proj__cols {
+      gap: 0;
+    }
+    .proj__shot {
+      margin-bottom: 0;
+    }
+    .proj__what {
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+    .proj__tags {
+      margin-top: 8px;
+    }
+    /* Smaller projects: thumbnail beside the description */
+    .proj:not(.proj--lead) .proj__cols {
+      display: block;
+    }
+    .proj:not(.proj--lead) .proj__shot {
+      float: right;
+      width: 104px;
+      margin: 4px 0 8px 12px;
+    }
+    .proj:not(.proj--lead) .points {
+      clear: both;
+    }
   }
 </style>

@@ -1,102 +1,72 @@
 ---
-import { profile, sections, meta, contact } from '../data/site';
+import Prompt from './Prompt.astro';
+import { profile, sections, meta, contact, cta } from '../data/site';
 const s = sections.find((x) => x.id === 'contact')!;
 ---
 
-<footer id={s.id} data-sec={s.sec} class="foot">
-  <div class="foot__inner container reveal">
-    <div class="foot__main">
-      <span class="foot__label mono">
-        {s.index} / {s.label.toUpperCase()}
-      </span>
-      <h2 class="foot__h2">{s.heading}</h2>
-      <p class="foot__pitch">{contact.pitch}</p>
-      <a class="foot__email" href={`mailto:${profile.email}`}>
-        {profile.email}
-      </a>
-    </div>
-    <div class="foot__links mono">
+<footer id={s.id} data-sec={s.id} class="foot container">
+  <Prompt id="contact-title" command={s.command} word={s.word} />
+  <div class="pane foot__pane">
+    <h3 class="pane__title">{contact.title}</h3>
+    <p class="foot__pitch">{contact.pitch}</p>
+    <a class="foot__email" href={`mailto:${profile.email}`}>
+      {profile.email}
+    </a>
+    <div class="foot__links">
       <a href={profile.github} target="_blank" rel="noopener">
-        GitHub <span aria-hidden="true">↗</span>
+        {cta.github}
       </a>
       <a href={profile.linkedin} target="_blank" rel="noopener">
-        LinkedIn <span aria-hidden="true">↗</span>
+        {cta.linkedin}
       </a>
-      <span>{meta.copyright}</span>
     </div>
+  </div>
+  <div class="foot__end">
+    <p>{profile.about}</p>
+    <p>{meta.copyright}</p>
   </div>
 </footer>
 
 <style>
   .foot {
-    border-top: 1px solid var(--line);
+    padding-top: var(--section-pad);
+    padding-bottom: 40px;
   }
-  .foot__inner {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 28px;
-    padding-top: 80px;
-    padding-bottom: 48px;
-  }
-  .foot__main {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-  .foot__label {
-    font-size: 13px;
-    color: var(--accent);
-  }
-  .foot__h2 {
-    font-size: 36px;
-    line-height: 1.1;
-    letter-spacing: -0.8px;
+  .foot__pane {
+    padding-bottom: 14px;
   }
   .foot__pitch {
-    max-width: 52ch;
-    margin-top: 6px;
-    font-size: 18px;
+    max-width: 62ch;
+    margin-top: 14px;
+    font-size: 17px;
     color: var(--text-2);
     text-wrap: pretty;
-  }
-  .foot__email,
-  .foot__links a {
-    transition: color var(--dur-hover) ease;
-  }
-  @media (hover: hover) {
-    .foot__email:hover,
-    .foot__links a:hover {
-      color: var(--text);
-    }
   }
   .foot__email {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    font-size: 18px;
-    color: var(--text);
+    margin-top: 10px;
+    font-size: clamp(18px, 2.4vw, 26px);
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
   .foot__links {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 20px;
-    font-size: 13px;
-    color: var(--text-3);
+    gap: 22px;
   }
   .foot__links a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    color: var(--text-2);
   }
-  @media (max-width: 600px) {
-    .foot__inner {
-      padding-top: 64px;
-    }
+  .foot__end {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 24px;
+    margin-top: 28px;
+    font-size: 15px;
+    color: var(--text-3);
   }
 </style>

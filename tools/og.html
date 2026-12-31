@@ -1,186 +1,113 @@
 <!doctype html>
-<!-- Source for public/og.png (1200x630). Render once with any headless browser at 1200x630. -->
-<html>
+<!-- Source for public/og.png (1200x630), matching the hero. Render once with any headless browser
+     at 1200x630. The name's path is the output of blockText('Sam Vu') in src/lib/blockText.ts. -->
+<html lang="en">
   <head>
     <meta charset="utf-8" />
+    <title>og.png source</title>
     <style>
       @font-face {
-        font-family: Inter;
-        font-weight: 700;
-        src: url(../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2);
-      }
-      @font-face {
-        font-family: Inter;
+        font-family: 'JetBrains Mono';
         font-weight: 400;
-        src: url(../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2);
+        src: url(../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2);
       }
       @font-face {
         font-family: 'JetBrains Mono';
-        src: url(../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2);
+        font-weight: 700;
+        src: url(../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2);
       }
-      html,
       body {
-        margin: 0;
+        position: relative;
         width: 1200px;
         height: 630px;
+        margin: 0;
         overflow: hidden;
-      }
-      body {
-        background: #0a0b0c
-          repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px);
+        background: #0a0b0c;
         color: #eef0f1;
-        font-family: Inter, sans-serif;
-        position: relative;
+        font-family: 'JetBrains Mono', monospace;
       }
-      .f {
-        position: absolute;
-        inset: 36px 48px;
-      }
-      .c {
+      .corner {
         position: absolute;
         width: 72px;
         height: 46px;
         border: 0 solid #eef0f1;
       }
       .tl {
-        left: 0;
-        top: 0;
+        left: 40px;
+        top: 36px;
         border-width: 2px 0 0 2px;
-        border-top-left-radius: 10px;
       }
       .tr {
-        right: 0;
-        top: 0;
+        right: 40px;
+        top: 36px;
         border-width: 2px 2px 0 0;
-        border-top-right-radius: 10px;
       }
       .bl {
-        left: 0;
-        bottom: 0;
+        left: 40px;
+        bottom: 36px;
         border-width: 0 0 2px 2px;
-        border-bottom-left-radius: 10px;
       }
       .br {
-        right: 0;
-        bottom: 0;
+        right: 40px;
+        bottom: 36px;
         border-width: 0 2px 2px 0;
-        border-bottom-right-radius: 10px;
       }
-      .row {
+      .facts {
         position: absolute;
-        left: 36px;
-        right: 36px;
+        left: 90px;
+        right: 90px;
+        top: 92px;
         display: flex;
         justify-content: space-between;
-        font:
-          16px 'JetBrains Mono',
-          monospace;
+      }
+      .facts div {
+        padding-left: 18px;
+        border-left: 1px solid #8d969e;
+        font-size: 20px;
+        line-height: 1.45;
         color: #b9c0c6;
       }
-      .top {
-        top: 16px;
+      .facts b {
+        display: block;
+        font-size: 28px;
+        color: #eef0f1;
       }
-      .bot {
-        bottom: 16px;
-        justify-content: space-around;
-      }
-      .rec::before {
-        content: '';
-        display: inline-block;
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background: #ff3b3b;
-        margin-right: 8px;
-      }
-      .hz {
+      .name {
         position: absolute;
-        left: 14%;
-        right: 14%;
-        top: 380px;
+        left: 90px;
+        top: 212px;
+        width: 1020px;
+        fill: #eef0f1;
+      }
+      .status {
+        position: absolute;
+        left: 90px;
+        bottom: 84px;
         display: flex;
         align-items: center;
-        gap: 26px;
-      }
-      .hz i {
-        flex: 1;
-        height: 2px;
-        background: #eef0f1;
-        opacity: 0.85;
-      }
-      .x {
-        position: relative;
-        width: 44px;
-        height: 44px;
-      }
-      .x b {
-        position: absolute;
-        background: #eef0f1;
-      }
-      .v {
-        left: 21px;
-        top: -22px;
-        width: 2px;
-        height: 88px;
-      }
-      .h {
-        left: -22px;
-        top: 21px;
-        width: 88px;
-        height: 2px;
-      }
-      .x s {
-        position: absolute;
-        left: 17px;
-        top: 17px;
-        width: 10px;
-        height: 10px;
-        background: #ff3b3b;
-      }
-      .t {
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 150px;
-        text-align: center;
-      }
-      .lbl {
-        font:
-          16px 'JetBrains Mono',
-          monospace;
-        color: #8d969e;
-      }
-      h1 {
-        margin: 14px 0 16px;
-        font-size: 104px;
-        line-height: 1;
-        letter-spacing: -3px;
+        gap: 18px;
+        font-size: 32px;
         font-weight: 700;
       }
-      p {
-        margin: 0;
-        font-size: 24px;
-        color: #b9c0c6;
+      .status i {
+        width: 18px;
+        height: 36px;
+        background: #ff3b3b;
       }
     </style>
   </head>
   <body>
-    <div class="f">
-      <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span
-      ><span class="c br"></span>
-      <div class="row top">
-        <span class="rec">REC</span><span>RSSI: -72dBm</span><span>02:28:00</span
-        ><span>GPS: 14</span><span>BAT: 23%</span>
-      </div>
-      <div class="row bot"><span>DIST: 1240m</span><span>GS: 119km/h</span></div>
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span
+    ><span class="corner br"></span>
+    <div class="facts">
+      <div>Studying Computer Science at<b>University of Waterloo</b></div>
+      <div>Embedded flight software at<b>WARG</b></div>
     </div>
-    <div class="t">
-      <div class="lbl">TARGET ACQUIRED</div>
-      <h1>Sam Vu</h1>
-      <p>Embedded &amp; Hardware · CS (Co-op) at the University of Waterloo</p>
-    </div>
-    <div class="hz">
-      <i></i><span class="x"><b class="v"></b><b class="h"></b><s></s></span><i></i>
-    </div>
+    <svg class="name" viewBox="0 0 32 7">
+      <path
+        d="M0 0h5v1h-5zM6 0h5v1h-5zM12 0h1v1h-1zM16 0h1v1h-1zM21 0h1v1h-1zM25 0h1v1h-1zM27 0h1v1h-1zM31 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM12 1h2v1h-2zM15 1h2v1h-2zM21 1h1v1h-1zM25 1h1v1h-1zM27 1h1v1h-1zM31 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM12 2h5v1h-5zM21 2h1v1h-1zM25 2h1v1h-1zM27 2h1v1h-1zM31 2h1v1h-1zM0 3h5v1h-5zM6 3h5v1h-5zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM21 3h1v1h-1zM25 3h1v1h-1zM27 3h1v1h-1zM31 3h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM21 4h2v1h-2zM24 4h2v1h-2zM27 4h1v1h-1zM31 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM16 5h1v1h-1zM22 5h3v1h-3zM27 5h1v1h-1zM31 5h1v1h-1zM0 6h5v1h-5zM6 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM16 6h1v1h-1zM23 6h1v1h-1zM27 6h5v1h-5z"
+      />
+    </svg>
+    <div class="status">Open to Summer 2027 co-op<i></i></div>
   </body>
 </html>

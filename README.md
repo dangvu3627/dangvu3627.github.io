@@ -4,17 +4,19 @@
 
 My personal portfolio. I'm a Computer Science (Co-op) student at the University of Waterloo, writing embedded flight software at the Waterloo Aerial Robotics Group (WARG).
 
-The site brings together my experience, projects and technical skills in embedded systems and hardware, from STM32 firmware and CAN logging to a flight-tested Arduino quadcopter, so recruiters and collaborators can find what I work on and how to reach me.
+The site brings together my experience, projects and technical skills in embedded systems and hardware, from STM32 firmware and CAN logging to an Arduino quadcopter build, so recruiters and collaborators can find what I work on and how to reach me.
 
 ## Concept
 
-The page is styled as a drone camera feed. It opens by powering up the drone's view: the field-of-view frame comes online, telemetry flickers in, the horizon and crosshair calibrate, then the reticle locks onto me as the target. From there, the HUD bar tracks which section you are in as you scroll. The HUD theme stays in the frame and the motion, while the content reads like a clear, recruiter-friendly resume.
+The page is a terminal seen through a drone's camera. My name fills the opening view in chunky block pixels, like the CHIP-8 screen my emulator draws, inside the camera's frame, horizon and crosshair. Below it, each section opens with a shell prompt and each entry sits in its own terminal pane. On larger screens a small drone flies alongside, marking the entry you are reading.
+
+The theme stays in the frame, the type and the motion. The content follows one rule: a recruiter should get the main points by skimming, and find the detail right where they stop.
 
 ## What's inside
 
-- **Intro:** who I am, my degree and my scholarship, right in the opening view
-- **Experience:** embedded flight software at WARG and robotics team leadership
-- **Projects:** hardware and software builds, each linked to its source
+- **Intro:** my name, my degree and my top awards, right in the opening view
+- **Projects:** hardware and software builds with their key facts, an emulator demo clip, and links to the source
+- **Experience:** embedded flight software at WARG, robotics team leadership, and my education
 - **Skills:** languages, microcontrollers, protocols, embedded concepts, hardware and tools
 - **Contact:** email, GitHub and LinkedIn
 

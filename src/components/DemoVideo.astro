@@ -1,0 +1,101 @@
+---
+import { cta } from '../data/site';
+
+interface Props {
+  src: string;
+  poster: string;
+  label: string;
+}
+const { src, poster, label } = Astro.props;
+---
+
+<div class="demo">
+  <video
+    src={src}
+    poster={poster}
+    width="1280"
+    height="640"
+    muted
+    loop
+    playsinline
+    preload="none"
+    aria-label={label}
+    data-demo
+  ></video>
+  <!-- Shown by the script below: without it the button does nothing. -->
+  <button
+    class="demo__toggle"
+    type="button"
+    hidden
+    data-demo-toggle
+    data-play={cta.playDemo}
+    data-pause={cta.pauseDemo}
+  >
+    {cta.playDemo}
+  </button>
+</div>
+
+<script>
+  // Demos play only while on screen, never on their own under reduced motion,
+  // and stay paused once the visitor pauses them.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLVideoElement>('[data-demo]').forEach((video) => {
+    const btn = video.parentElement?.querySelector<HTMLButtonElement>('[data-demo-toggle]');
+    if (!btn) return;
+    let wanted = !still;
+    const label = () => {
+      btn.textContent = (video.paused ? btn.dataset.play : btn.dataset.pause) ?? '';
+    };
+    const play = () => void video.play().catch(label);
+    video.addEventListener('play', label);
+    video.addEventListener('pause', label);
+    btn.addEventListener('click', () => {
+      wanted = video.paused;
+      if (wanted) play();
+      else video.pause();
+    });
+    btn.hidden = false;
+    new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting && wanted) play();
+        else video.pause();
+      },
+      { threshold: 0.4 },
+    ).observe(video);
+  });
+</script>
+
+<style>
+  /* Above the row-wide project link, so the controls can be clicked */
+  .demo {
+    position: relative;
+    z-index: 1;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    background: #000;
+    outline: 1px solid var(--image-outline);
+    outline-offset: -1px;
+  }
+  .demo__toggle {
+    min-height: 44px;
+    padding: 0 16px 0 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 14px;
+    text-decoration: underline;
+    text-decoration-color: var(--text-3);
+    text-underline-offset: 5px;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .demo__toggle:hover {
+      color: var(--text);
+    }
+  }
+</style>

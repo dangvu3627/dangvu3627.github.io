@@ -1,35 +1,22 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
 
-type Props = HTMLAttributes<'div'> & {
-  as?: 'article' | 'a' | 'div';
-  href?: string | null;
-};
+type Props = HTMLAttributes<'div'> & { as?: 'article' | 'div' };
 
-const { as = 'div', href, class: className, ...rest } = Astro.props;
-const Tag = href ? 'a' : as === 'a' ? 'div' : as;
-const linkProps = href ? { href, target: '_blank', rel: 'noopener' } : {};
+const { as: Tag = 'div', class: className, ...rest } = Astro.props;
 ---
 
-<Tag class:list={['tgt', className]} {...linkProps} {...rest}>
+<Tag class:list={['tgt', 'pane', className]} {...rest}>
   <slot />
 </Tag>
 
 <style>
+  /* A full-width pane. The guide drone flies to these (CursorDrone.astro) and holds in the
+     page margin to their left, so keep them one per line and inside .container. */
   .tgt {
-    position: relative;
-    display: block;
-    background: var(--surface);
-    border: 1px solid var(--line-card);
-    border-radius: var(--radius-card);
-    color: inherit;
-    text-decoration: none;
-    -webkit-tap-highlight-color: transparent;
-    transition:
-      border-color var(--dur-target) ease,
-      background-color var(--dur-target) ease;
+    transition: border-color var(--dur-target) ease;
   }
-  /* Target brackets: snap in from 6px outside the corner. */
+  /* Target lock: the pane's own corners turn red, drawn over its border. */
   .tgt::before,
   .tgt::after {
     content: '';
@@ -43,28 +30,25 @@ const linkProps = href ? { href, target: '_blank', rel: 'noopener' } : {};
       transform var(--dur-target) var(--ease-out);
   }
   .tgt::before {
-    left: -6px;
-    top: -6px;
+    left: -2px;
+    top: -2px;
     border-left: 2px solid var(--accent);
     border-top: 2px solid var(--accent);
     transform: translate(-6px, -6px);
   }
   .tgt::after {
-    right: -6px;
-    bottom: -6px;
+    right: -2px;
+    bottom: -2px;
     border-right: 2px solid var(--accent);
     border-bottom: 2px solid var(--accent);
     transform: translate(6px, 6px);
   }
 
-  /* Locked: keyboard focus always, hover only on hover-capable pointers. */
-  .tgt:focus-visible,
-  .tgt:has(:focus-visible) {
-    border-color: var(--line-strong);
-    background: var(--surface-hover);
+  .tgt:has(:focus-visible),
+  .tgt.drone-lock {
+    border-color: var(--text-3);
   }
-  .tgt:focus-visible::before,
-  .tgt:focus-visible::after,
+  /* Locked: keyboard focus always, hover only on hover-capable pointers. */
   .tgt:has(:focus-visible)::before,
   .tgt:has(:focus-visible)::after {
     opacity: 1;
@@ -78,16 +62,12 @@ const linkProps = href ? { href, target: '_blank', rel: 'noopener' } : {};
   }
   @media (hover: hover) {
     .tgt:hover {
-      border-color: var(--line-strong);
-      background: var(--surface-hover);
+      border-color: var(--text-3);
     }
     .tgt:hover::before,
     .tgt:hover::after {
       opacity: 1;
       transform: none;
-    }
-    a.tgt:hover {
-      color: inherit;
     }
   }
 </style>

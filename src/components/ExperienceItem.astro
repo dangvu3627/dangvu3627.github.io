@@ -1,5 +1,6 @@
 ---
 import TargetCard from './TargetCard.astro';
+import Rich from './Rich.astro';
 import type { Experience } from '../data/site';
 import { publicAssetExists } from '../lib/assets';
 
@@ -10,81 +11,74 @@ const { job } = Astro.props;
 const hasImage = !!job.image && publicAssetExists(job.image);
 ---
 
-<TargetCard as="article" class="job">
-  <div class="job__when mono">
-    <span class="job__dates">{job.dates}</span>
-    <span>{job.place}</span>
-    {hasImage && (
-      <div class="job__shot">
-        <img src={job.image} alt="" width="960" height="480" loading="lazy" decoding="async" />
-      </div>
-    )}
-  </div>
-  <div class="job__what">
-    <h3 class="job__role">{job.role}</h3>
-    <p class="job__org">{job.org}</p>
-    <ul class="job__points">
+<TargetCard as="article">
+  <h3 class="pane__title">{job.role}</h3>
+  <p class="job__org">{job.org}</p>
+  <div class="job__cols">
+    <div class="job__when">
+      <span>{job.dates}</span>
+      <span>{job.place}</span>
+      {hasImage && (
+        <img
+          class="job__logo"
+          src={job.image}
+          alt=""
+          width="960"
+          height="480"
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+    </div>
+    <ul class="points">
       {job.points.map((p) => (
-        <li>{p}</li>
+        <li>
+          <Rich text={p} />
+        </li>
       ))}
     </ul>
   </div>
 </TargetCard>
 
 <style>
-  .job {
+  .job__org {
+    margin: 8px 0 12px;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .job__cols {
     display: grid;
-    grid-template-columns: 210px 1fr;
-    gap: 8px 40px;
-    padding: 26px 28px;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 32px;
+    padding-bottom: 12px;
   }
   .job__when {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    font-size: 13px;
+    font-size: 14px;
+    line-height: 1.7;
     color: var(--text-3);
   }
-  .job__shot {
-    margin-top: 14px;
-    aspect-ratio: 2 / 1;
-    border-radius: var(--radius-chip);
-    overflow: hidden;
+  .job__logo {
+    width: 104px;
+    height: auto;
+    margin-top: 10px;
   }
-  .job__shot img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    outline: 1px solid var(--image-outline);
-    outline-offset: -1px;
-    border-radius: inherit;
-  }
-  .job__dates {
-    white-space: nowrap;
-  }
-  .job__role {
-    font-size: 18px;
-    line-height: 1.4;
-    font-weight: 600;
-  }
-  .job__org {
-    color: var(--text-2);
-    margin-top: 2px;
-  }
-  .job__points {
-    margin: 12px 0 0;
-    padding-left: 18px;
-    color: var(--text-card);
-    font-size: 15px;
-  }
-  .job__points li + li {
-    margin-top: 4px;
-  }
-  @media (max-width: 760px) {
-    .job {
-      grid-template-columns: 1fr;
-      padding: 22px 20px;
+  @media (max-width: 700px) {
+    .job__org {
+      margin: 6px 0 4px;
+      font-size: 16px;
+    }
+    .job__cols {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    .job__when {
+      flex-flow: row wrap;
+      gap: 0 2ch;
+    }
+    .job__logo {
+      display: none;
     }
   }
 </style>

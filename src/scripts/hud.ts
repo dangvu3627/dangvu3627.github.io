@@ -1,6 +1,3 @@
-import { hudMap } from '../data/site';
-
-const secEl = document.querySelector<HTMLElement>('[data-hud-sec]');
 const track = document.querySelector<HTMLElement>('[data-nav-track]');
 const pill = document.querySelector<HTMLElement>('[data-nav-pill]');
 const nav = track?.parentElement ?? null;
@@ -10,25 +7,22 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 let middle = 'hero'; // section crossing the middle of the viewport
 let landed = false; // footer mostly in view (it is too short to reach the middle band)
+let clicked = ''; // nav link just used; wins until the visitor scrolls themselves
 let current = '';
 
-/** Clip the active-style copy down to the active link; zero width at the first link when none is active. */
+/** Clip the active-style copy down to the active link; to nothing when there is none. */
 function placePill(active: HTMLAnchorElement | undefined): void {
   if (!track || !pill) return;
-  const first = links[0];
-  const left = active ? active.offsetLeft : (first?.offsetLeft ?? 0);
-  const width = active ? active.offsetWidth : 0;
-  const right = track.offsetWidth - left - width;
-  // 4px top/bottom: a 36px pill as in the mockup, inside a 44px hit area.
-  pill.style.clipPath = `inset(4px ${right}px 4px ${left}px round 6px)`;
+  // 4px top/bottom: a 36px pill inside a 44px hit area.
+  pill.style.clipPath = active
+    ? `inset(4px ${track.offsetWidth - active.offsetLeft - active.offsetWidth}px 4px ${active.offsetLeft}px)`
+    : 'inset(4px 100% 4px 0)';
 }
 
 function render(): void {
-  const sec = landed && footer ? (footer.dataset.sec ?? middle) : middle;
-  const entry = hudMap[sec];
-  if (!entry || sec === current) return;
+  const sec = clicked || (landed && footer?.dataset.sec) || middle;
+  if (sec === current) return;
   current = sec;
-  if (secEl) secEl.textContent = entry.label;
   let active: HTMLAnchorElement | undefined;
   links.forEach((a) => {
     if (a.dataset.nav === sec) {
@@ -66,6 +60,29 @@ if (footer) {
     { threshold: [0, 0.6, 1] },
   ).observe(footer);
 }
+
+// Skills and Contact can share the last screen, where scroll position alone can't tell which was meant.
+links.forEach((a) =>
+  a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // opens elsewhere; this page stays put
+    clicked = a.dataset.nav ?? '';
+    render();
+  }),
+);
+// Back and Forward: follow the section in the address, or the scroll position if it names none.
+addEventListener('popstate', () => {
+  const id = location.hash.slice(1);
+  clicked = [...links].some((a) => a.dataset.nav === id) ? id : '';
+  render();
+});
+for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown'])
+  addEventListener(
+    type,
+    () => {
+      clicked = '';
+    },
+    { passive: true },
+  );
 
 // Re-measure when the layout changes (fonts swapping in, resize, nav wrapping).
 if (track && pill) {

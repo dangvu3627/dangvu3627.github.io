@@ -1,14 +1,14 @@
+/** Fields marked "bold" may wrap their key fact in **double asterisks**. */
 export interface Profile {
   name: string;
-  tagline: string;
+  /** Hero, above the name: education first, then award and achievement */
+  facts: { label: string; value: string }[];
+  status: string;
   about: string;
-  education: string;
-  award: string;
   email: string;
   github: string;
   linkedin: string;
   resume: string;
-  photo: string;
 }
 
 export interface Experience {
@@ -16,18 +16,28 @@ export interface Experience {
   org: string;
   dates: string;
   place: string;
-  /** Optional 2:1 cover, root-relative to /public */
+  /** Optional 2:1 logo, root-relative to /public */
   image?: string;
+  /** Bold */
   points: string[];
 }
 
 export interface Project {
+  id: string;
   name: string;
+  /** What it is, readable without the points */
+  what: string;
   date: string;
-  url: string | null;
+  /** First link is the row's main link */
+  links: { label: string; href: string }[];
   image: string;
-  desc: string;
+  /** Bold */
+  points: string[];
   tags: string[];
+  /** Large picture and heading */
+  lead?: boolean;
+  /** Muted looping demo in place of the picture; `image` is its poster */
+  video?: { src: string; label: string };
 }
 
 export interface SkillGroup {
@@ -37,17 +47,17 @@ export interface SkillGroup {
 
 export const profile: Profile = {
   name: 'Sam Vu',
-  // Digital Hardware Specialization left out until admission is confirmed.
-  tagline:
-    'Computer Science (Co-op) at the University of Waterloo · Embedded Flight Software at WARG',
+  facts: [
+    { label: 'Studying Computer Science at', value: 'University of Waterloo' },
+    { label: 'Awarded the', value: "President's Scholarship" },
+    { label: 'Top 16 at', value: 'Ontario Tech Sumobot' },
+  ],
+  status: 'Open to Summer 2027 co-op',
   about: 'An aspiring dreamer who wants to put things to the sky',
-  education: 'B.CS (Co-op) · Sep 2026 – May 2031',
-  award: "President's Scholarship of Distinction (2026)",
   email: 'dangvu3627@gmail.com',
   github: 'https://github.com/dangvu3627',
   linkedin: 'https://linkedin.com/in/sam-vu-waterloo/',
   resume: '/resume.pdf',
-  photo: '/img/sam.jpg',
 };
 
 export const experience: Experience[] = [
@@ -58,8 +68,8 @@ export const experience: Experience[] = [
     place: 'Waterloo, ON',
     image: '/img/experience/warg.webp',
     points: [
-      'Developing a CAN blackbox logger in C on STM32 to record flight-system CAN traffic for debugging',
-      'Wrote STM32 firmware reading an MCP3004 ADC over SPI and mapping each reading to a PWM output',
+      'Developing a **CAN blackbox logger** in C on **STM32** to record flight-system CAN traffic for debugging',
+      'Wrote STM32 firmware reading an **MCP3004 ADC over SPI** and mapping each reading to a **PWM** output',
       'Coordinate asynchronously with the firmware team through Git feature branches and Confluence docs',
     ],
   },
@@ -69,51 +79,107 @@ export const experience: Experience[] = [
     dates: 'Sep 2025 – Nov 2025',
     place: 'Vaughan, ON',
     points: [
-      'Co-led a 5-person team at the Ontario Tech University Sumobot competition, placing in the top 16',
-      'Built a high-torque LEGO sumo robot with a 25:1 gear reduction to out-push opponents',
+      'Co-led a 5-person team at the Ontario Tech University Sumobot competition, placing in the **top 16**',
+      'Built a high-torque LEGO sumo robot with a **25:1 gear reduction** to out-push opponents',
     ],
   },
 ];
 
+/** Shown as the last row under Experience. */
+export const education: Experience = {
+  role: 'Bachelor of Computer Science (Co-op)',
+  org: 'University of Waterloo',
+  dates: 'Sep 2026 – May 2031',
+  place: 'Waterloo, ON',
+  points: [
+    // Drop "(intended)" once admission is confirmed, here and in `meta`.
+    '**Digital Hardware Specialization** (intended)',
+    "**President's Scholarship of Distinction** (2026)",
+    'Lester B. Pearson International Scholarship Nominee (2025)',
+  ],
+};
+
 export const projects: Project[] = [
   {
-    name: 'Arduino Quadcopter',
-    date: 'Nov 2025',
-    url: 'https://github.com/dangvu3627/Arduino-Drone',
-    image: '/img/projects/drone.webp',
-    desc: 'Quadcopter built and flight-tested on an Arduino Nano with an MPU6050 IMU, plus a custom 6-channel 2.4 GHz controller and a receiver with a 1 s failsafe.',
-    tags: ['C++', 'Arduino', 'nRF24L01', 'MPU6050', 'ESCs'],
-  },
-  {
+    id: 'chip8',
     name: 'CHIP-8 Emulator',
+    what: 'A 1977 virtual machine rebuilt in C++20, running Pong and Tetris',
     date: 'Dec 2026',
-    url: 'https://github.com/dangvu3627/chip8-emu',
+    lead: true,
+    links: [{ label: 'GitHub', href: 'https://github.com/dangvu3627/chip8-emu' }],
     image: '/img/projects/chip8.webp',
-    desc: 'Emulator for the 1977 CHIP-8 virtual machine: 34 opcodes, 60 Hz timers and display, and original hardware quirks checked against a public test suite. Runs Pong and Tetris.',
+    video: {
+      src: '/img/projects/chip8-demo.mp4',
+      label: 'Screen recording of the CHIP-8 emulator running Pong and Tetris',
+    },
+    points: [
+      '**34 opcodes** in a fetch-decode-execute loop, dispatched through function-pointer tables',
+      'Passes **all six** Timendus quirk checks, after fixing carry-flag and memory-safety bugs',
+      '**60 Hz** timers, input and display, decoupled from CPU speed',
+    ],
     tags: ['C++', 'SDL2', 'CMake'],
   },
   {
+    id: 'watcourses',
     name: 'WATcourses',
+    what: 'A drag-and-drop degree planner for Waterloo CS students',
     date: 'Dec 2026',
-    url: 'https://github.com/dangvu3627/WATcourses',
+    lead: true,
+    links: [
+      { label: 'Live app', href: 'https://dangvu3627.github.io/WATcourses/' },
+      { label: 'GitHub', href: 'https://github.com/dangvu3627/WATcourses' },
+    ],
     image: '/img/projects/watcourses.webp',
-    desc: 'Degree planner for Waterloo CS students: 18 degree plans and 404 courses on a drag-and-drop prerequisite graph that rejects moves breaking prerequisite order.',
+    points: [
+      '**18 degree plans** and **404 courses** on a prerequisite graph',
+      'Rejects any move that breaks prerequisite order',
+      'Fully parses **99.5%** of requisites for courses in the plans',
+    ],
     tags: ['TypeScript', 'React', 'Vitest', 'GitHub Actions'],
   },
   {
+    id: 'quadcopter',
+    name: 'Arduino Quadcopter',
+    what: 'A drone build with its own 2.4\u00a0GHz controller',
+    date: 'Nov 2025',
+    lead: true,
+    links: [{ label: 'GitHub', href: 'https://github.com/dangvu3627/Arduino-Drone' }],
+    image: '/img/projects/drone.webp',
+    // It never flew properly, so don't call it flight-tested.
+    points: [
+      'Arduino Nano with an **MPU6050 IMU**',
+      '**6-channel** controller, and a receiver with a **1\u00a0s failsafe**',
+      'Radio link and motors tested on the ground; it did not reach stable flight',
+    ],
+    tags: ['C++', 'Arduino', 'nRF24L01', 'MPU6050', 'ESCs'],
+  },
+  {
+    id: 'split',
     name: 'Split',
+    what: 'A bill-splitting app that scans the receipt',
     date: 'Nov 2026',
-    url: null,
+    links: [{ label: 'GitHub', href: 'https://github.com/zzzeldris/Split' }],
     image: '/img/projects/split.webp',
-    desc: 'Receipt-scanning bill-splitting app built by a 2-person team at a hackathon, with idempotent PayPal Orders API requests to block duplicate charges.',
+    points: [
+      'Built by a **2-person team** at a hackathon',
+      'Idempotent PayPal Orders API requests **block duplicate charges**',
+    ],
     tags: ['Node.js', 'Gemini API', 'PayPal API'],
   },
   {
+    id: 'pyronac',
     name: 'Pyronac',
+    what: 'A fire history map built from satellite data',
     date: 'Oct 2026',
-    url: 'https://github.com/andrewl746/pyronac',
+    links: [
+      { label: 'Live app', href: 'https://pyronac.andrewli.app' },
+      { label: 'GitHub', href: 'https://github.com/andrewl746/pyronac' },
+    ],
     image: '/img/projects/pyronac.webp',
-    desc: 'NASA Space Apps Challenge 2026: built the frontend with a 6-person team in 48 hours and presented it to the judges.',
+    points: [
+      'I built the frontend in a 6-person team, in **48 hours** at NASA Space Apps Challenge 2026',
+      'The team cut monthly data error **from 78.5% to 9.2%**; I presented it to the judges',
+    ],
     tags: ['React', 'TypeScript'],
   },
 ];
@@ -133,33 +199,19 @@ export const skills: SkillGroup[] = [
   { group: 'Developer tools', items: ['Git', 'STM32CubeIDE', 'PlatformIO', 'VS Code'] },
 ];
 
-/** Section labels and nav, kept here so components hold no copy. */
+/**
+ * Sections in page order. `label` is the nav link; `id` is also the scroll-tracking key.
+ * Headings read "$ command word".
+ */
 export const sections = [
-  // About lives in the hero (#top), so it has no section or nav link of its own.
-  { id: 'experience', sec: 'experience', label: 'Experience', index: '01', heading: 'Experience' },
-  { id: 'projects', sec: 'projects', label: 'Projects', index: '02', heading: 'Projects' },
-  { id: 'skills', sec: 'skills', label: 'Skills', index: '03', heading: 'Skills' },
-  { id: 'contact', sec: 'contact', label: 'Contact', index: '04', heading: "Let's talk." },
+  { id: 'projects', label: 'Projects', command: 'ls', word: 'projects' },
+  { id: 'experience', label: 'Experience', command: 'cat', word: 'experience' },
+  { id: 'skills', label: 'Skills', command: 'cat', word: 'skills' },
+  { id: 'contact', label: 'Contact', command: 'cat', word: 'contact' },
 ] as const;
 
-/** Current-section label in the top-right of the HUD bar. */
-export const hudMap: Record<string, { label: string }> = {
-  hero: { label: 'INTRO' },
-  experience: { label: 'EXPERIENCE' },
-  projects: { label: 'PROJECTS' },
-  skills: { label: 'SKILLS' },
-  contact: { label: 'CONTACT' },
-};
-
-/** Static HUD readouts in the hero FOV frame (decorative). */
-export const fov = {
-  top: ['REC', 'RSSI: -72dBm', '02:28:00', 'GPS: 14', 'BAT: 23%'],
-  bottom: ['DIST: 1240m', 'GS: 119km/h'],
-  left: 'V.S.: 0.0',
-  right: 'ALT: 154m',
-  label: 'TARGET ACQUIRED',
-  lock: 'TGT LOCK',
-};
+/** Static HUD readouts along the top of the hero frame (decorative). */
+export const telemetry = ['REC', '02:28:00', 'BAT: 23%'];
 
 /** Status callouts shown beside the guide drone (decorative). */
 export const droneLabels = {
@@ -186,21 +238,22 @@ export const cta = {
   resume: 'Resume',
   github: 'GitHub',
   linkedin: 'LinkedIn',
-  contact: 'Contact me',
+  email: 'Email',
+  playDemo: 'Play demo',
+  pauseDemo: 'Pause demo',
 };
 
 export const contact = {
+  title: "Let's talk",
   pitch:
-    "Looking for a Summer 2027 co-op. If you're building something interesting, I'd love to hear from you.",
+    "I'm looking for a Summer 2027 co-op. If your team writes code that runs close to the hardware, send me an email.",
 };
 
 export const meta = {
   title: 'Sam Vu · Embedded & Hardware Portfolio',
-  description: `Sam Vu: ${profile.tagline}.`,
+  description:
+    'Sam Vu: Computer Science (Co-op) at the University of Waterloo, Digital Hardware Specialization (intended). Embedded flight software at WARG.',
   ogImage: '/og.png',
   skipLink: 'Skip to content',
-  portraitAlt: 'Portrait of Sam Vu',
-  photoPlaceholder: 'Photo coming soon',
-  aboutTodo: 'TODO (dev only): write the About paragraph in src/data/site.ts',
   copyright: '© 2026 Sam Vu',
 };

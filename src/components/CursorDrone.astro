@@ -3,21 +3,23 @@ import { droneLabels } from '../data/site';
 
 /*
  * A small 3D quadcopter (CSS 3D boxes, no WebGL) that guides visitors around the page.
- * It powers up on the bottom-left corner, takes off, and flies curved, eased paths to
- * whichever target (hero portrait or a card) is at the reading line as the page
- * scrolls, marking it with target brackets. It always stays inside the viewport. On station it keeps busy, favouring the left side: hops to another spot around the target,
- * scouts a few points on screen and comes back, or lands on the target and later
- * takes off again. Take-off and landing are signalled with prop spin-up/down, a
+ * It powers up on the bottom-right corner, takes off, and flies curved, eased paths to
+ * whichever target (the hero text or a card) is at the reading line as the page
+ * scrolls, marking it with target brackets. It always stays inside the viewport, and it
+ * holds in the page margin beside the target so it never parks on top of text. On station
+ * it keeps busy: hops up or down the margin, patrols it, or lands there and later takes off
+ * again. Take-off and landing are signalled with prop spin-up/down, a
  * downwash ring, a landing-pad marker and a HUD callout.
  *
  * It also plays with the cursor: now and then it spots it, winds up, charges, and
- * bounces off with a stagger and a drop in altitude. Swipe through it fast and it
+ * bounces off with a stagger and a drop in altitude. It only starts this while the cursor
+ * is off the page content, so it doesn't interrupt reading. Swipe through it fast and it
  * gets knocked away the same way. It glances at the cursor when it comes close.
  *
  * Click the drone to shoot it: it takes the hit, tumbles, and often retaliates.
  * It can also lock onto the cursor (closing reticle) and fire homing missiles
  * with a smoke trail that explode on the cursor. Decorative: fine pointers only,
- * and not shown under reduced motion.
+ * not shown under reduced motion or on windows too narrow to have a margin for it.
  */
 
 type Face = { w: number; h: number; t: string; c: string };
@@ -288,8 +290,8 @@ const parts: Part[] = [
   /* HUD callout beside the drone */
   .drone__label {
     position: absolute;
-    left: 30px;
-    top: -54px;
+    left: -36px; /* above the drone, so it stays in the margin too */
+    top: -66px;
     padding: 2px 7px;
     border-left: 2px solid var(--accent);
     background: rgb(10 11 12 / 0.75);
@@ -301,7 +303,7 @@ const parts: Part[] = [
   }
   .drone__label.is-left {
     left: auto;
-    right: 30px;
+    right: -36px;
   }
   .drone__label.is-show {
     animation: callout 420ms steps(1, end) both;
@@ -429,7 +431,14 @@ const parts: Part[] = [
     }
   }
 
-  @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  /* Narrower margins, smaller drone */
+  @media (max-width: 1400px) {
+    .drone__cam {
+      scale: 0.8;
+    }
+  }
+  /* 1271px: below this the margin beside the content can't hold it (see ROOMY) */
+  @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce), (max-width: 1271px) {
     .drone-reticle,
     .drone-spark,
     .drone {
@@ -731,6 +740,7 @@ const parts: Part[] = [
   const hitEl = el?.querySelector<HTMLElement>('[data-drone-hit]');
   const ok = matchMedia('(hover: hover) and (pointer: fine)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const ROOMY = matchMedia('(min-width: 1272px)'); // keep in step with the CSS above
 
   if (
     el &&
@@ -757,10 +767,10 @@ const parts: Part[] = [
     const FOCUS_Y = 0.42; // reading line, as a fraction of viewport height
     const TOP_GAP = 84; // keep clear of the sticky HUD bar
     const BOTTOM_GAP = 50;
+    const MARGIN_GAP = 60; // how far outside the target's edge it holds
 
-    type Perch = { edge: 'top' | 'left'; f: number };
     type Goal =
-      | { kind: 'perch'; t: HTMLElement; pr: Perch }
+      | { kind: 'perch'; t: HTMLElement; f: number }
       | { kind: 'land'; t: HTMLElement }
       | { kind: 'point'; x: number; y: number };
     type Mode =
@@ -804,7 +814,7 @@ const parts: Part[] = [
     // ---------- State ----------
     // Flight path ("base") in page coordinates so scrolling carries the drone with the page;
     // the drawn position adds hover sway on top.
-    let bx = EDGE + 20;
+    let bx = docW() - EDGE - 20; // the open side of the hero, so take-off doesn't cross the text
     let by = scrollY + innerHeight - EDGE - 10;
     let bvx = 0;
     let bvy = 0;
@@ -812,7 +822,7 @@ const parts: Part[] = [
     let y = by;
     let svx = 0;
     let svy = 0;
-    let yaw = 45;
+    let yaw = -45;
     let alt = 0; // 0 on the ground .. 1 cruising
     let spin = 0; // prop speed 0..1
     let climbFrom = 0;
@@ -906,30 +916,29 @@ const parts: Part[] = [
         h: r.height,
       };
     };
+    /**
+     * The margin beside a target: right of the hero text, where the
+     * hero is open, and left of everything else.
+     */
+    const marginX = (t: HTMLElement) => {
+      const r = rectOf(t);
+      const mx = t.hasAttribute('data-drone-target') ? r.r + MARGIN_GAP : r.l - MARGIN_GAP;
+      return clamp(mx, EDGE, docW() - EDGE);
+    };
     /** Where a goal is on the page; goalPoint() also pulls it into view. */
     const rawPoint = (g: Goal) => {
       if (g.kind === 'point') return { x: g.x, y: g.y };
       const r = rectOf(g.t);
-      if (g.kind === 'land') {
-        // Touch down inside the target, near its top-left corner.
-        return {
-          x: clamp(r.l + Math.min(60, r.w * 0.25), EDGE, docW() - EDGE),
-          y: r.t + Math.min(56, r.h * 0.3) - GROUND_DY,
-        };
-      }
-      const top = g.pr.edge === 'top';
-      return {
-        x: clamp(top ? r.l + r.w * g.pr.f : r.l - 8, EDGE, docW() - EDGE),
-        y: top ? r.t - 10 : r.t + Math.min(r.h * g.pr.f, 160),
-      };
+      if (g.kind === 'land') return { x: marginX(g.t), y: r.t + Math.min(56, r.h * 0.3) };
+      return { x: marginX(g.t), y: r.t + Math.min(r.h * g.f, 160) };
     };
     const goalPoint = (g: Goal) => {
       const p = rawPoint(g);
-      // A tall target whose top has scrolled away: perch down its left side, in view.
+      // A tall target whose top has scrolled away: hold further down its side, in view.
       if (g.kind === 'perch' && p.y < view().t) {
         const r = rectOf(g.t);
-        const yy = Math.min(Math.max(r.t, view().t) + 70 + g.pr.f * 60, r.b - 20);
-        return inView({ x: r.l - 8, y: yy });
+        const yy = Math.min(Math.max(r.t, view().t) + 70 + g.f * 60, r.b - 20);
+        return inView({ x: p.x, y: yy });
       }
       return inView(p);
     };
@@ -944,10 +953,7 @@ const parts: Part[] = [
     const perch = (t: HTMLElement, any = true): Goal => ({
       kind: 'perch',
       t,
-      pr:
-        any && Math.random() < 0.6
-          ? { edge: 'left', f: rand(0.1, 0.9) }
-          : { edge: 'top', f: rand(0, any ? 0.3 : 0.15) },
+      f: any ? rand(0.1, 0.9) : rand(0.1, 0.3),
     });
 
     // ---------- Target choice ----------
@@ -987,7 +993,9 @@ const parts: Part[] = [
       v0x = bvx;
       v0y = bvy;
       t0 = now;
-      arc = (Math.random() < 0.5 ? -1 : 1) * Math.min(dist * rand(0.18, 0.34), short ? 70 : 170);
+      // Up and down the margin it flies nearly straight; a wide bow would cross the text.
+      const maxArc = Math.abs(p.x - bx) < 60 ? 10 : short ? 70 : 170;
+      arc = (Math.random() < 0.5 ? -1 : 1) * Math.min(dist * rand(0.18, 0.34), maxArc);
       dur = short ? clamp(700 + dist * 1.6, 900, 1800) : clamp(600 + dist * 0.8, 800, 1900);
       arrived = false;
       nextAct = Infinity;
@@ -1228,30 +1236,16 @@ const parts: Part[] = [
     };
 
     // ---------- On-station activities ----------
-    const scout = (now: number, t: HTMLElement) => {
-      // 1–3 points on screen near the target, leaning left, then back.
-      const home = goalPoint(perch(t));
-      const n = 1 + Math.floor(Math.random() * 3);
-      const pts: Goal[] = Array.from({ length: n }, () => ({
-        kind: 'point',
-        x: clamp(home.x + rand(-480, 140), EDGE + 30, docW() - EDGE - 30),
-        y: clamp(home.y + rand(-220, 300), scrollY + 110, scrollY + innerHeight - 90),
-      }));
-      queue = [...pts.slice(1), perch(t)];
-      flyTo(pts[0]!, now);
-    };
-
-    const patrolLeft = (now: number, t: HTMLElement) => {
-      // Sweep down (or up) the left side of the screen, then back.
+    const patrol = (now: number, t: HTMLElement) => {
+      // Sweep down (or up) the margin, then back.
       const n = 2 + Math.floor(Math.random() * 2);
-      const lo = EDGE + 16;
-      const hi = Math.min(docW() * 0.3, 340);
+      const mx = marginX(t);
       const down = Math.random() < 0.5;
       const pts: Goal[] = Array.from({ length: n }, (_, i) => {
         const f = (i + rand(0.2, 0.8)) / n;
         return {
           kind: 'point',
-          x: rand(lo, hi),
+          x: mx,
           y: scrollY + 110 + (innerHeight - 210) * (down ? f : 1 - f),
         };
       });
@@ -1260,22 +1254,36 @@ const parts: Part[] = [
       say('patrol', 1000);
     };
 
+    /** True while the cursor is over the cards, i.e. the visitor is probably reading. */
+    const reading = () => {
+      const card = document.querySelector('.tgt')?.getBoundingClientRect();
+      return (
+        !!mouse &&
+        !!card &&
+        scrollY > 200 &&
+        mouse.x > card.left &&
+        mouse.x < innerWidth - card.left
+      );
+    };
     const canPlay = (now: number) =>
-      !!mouse && now - mouseAt < 10000 && now - lastPlay > PLAY_COOLDOWN;
+      ROOMY.matches &&
+      !!mouse &&
+      !reading() &&
+      now - mouseAt < 10000 &&
+      now - lastPlay > PLAY_COOLDOWN;
 
     /** Something to do while on station. */
     const act = (now: number) => {
       if (!target) return;
       const r = Math.random();
-      if (r < 0.12) flyTo(perch(target), now);
-      else if (r < 0.24) scout(now, target);
-      else if (r < 0.56) patrolLeft(now, target);
+      if (r < 0.24) flyTo(perch(target), now);
+      else if (r < 0.56) patrol(now, target);
       else if (r < 0.78 && isInView(rawPoint({ kind: 'land', t: target })))
         flyTo({ kind: 'land', t: target }, now);
       else if (r >= 0.78 && canPlay(now)) {
         if (Math.random() < 0.5) engage(now);
         else aim(now, false);
-      } else patrolLeft(now, target);
+      } else patrol(now, target);
     };
 
     // ---------- Frame ----------
@@ -1505,7 +1513,7 @@ const parts: Part[] = [
       // Hover sway, scaled by altitude so the drone is still once it sits down.
       const w = alt * (launched ? clamp((now - launchAt) / 1200, 0, 1) : 0);
       x =
-        bx + w * (11 * Math.sin(now * 0.0011 + phase[0]!) + 5 * Math.sin(now * 0.0029 + phase[1]!));
+        bx + w * (5 * Math.sin(now * 0.0011 + phase[0]!) + 3 * Math.sin(now * 0.0029 + phase[1]!));
       y =
         by + w * (7 * Math.sin(now * 0.0013 + phase[2]!) + 3 * Math.sin(now * 0.0037 + phase[3]!));
 

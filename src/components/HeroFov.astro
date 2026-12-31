@@ -1,27 +1,16 @@
 ---
-import { profile, fov, cta, meta } from '../data/site';
-import { publicAssetExists } from '../lib/assets';
-import { isDev } from '../lib/env';
+import { blockText } from '../lib/blockText';
+import { profile, telemetry, cta } from '../data/site';
 
-const hasPhoto = publicAssetExists(profile.photo);
-const showTodo = !profile.about && isDev;
+const name = blockText(profile.name);
 
 /*
- * Boot sequence (ms from load), all CSS, plays once:
- *    0  feed flickers on, FOV frame expands (700)
- *  260  telemetry readouts flicker in, 60ms apart
- *  380  crosshair focuses; 480 horizon draws outward from it (450)
- *  950  portrait resolves; 1000 target brackets lock onto it (380)
- * 1000  reticle fades away (250), clear before text arrives
- * 1000  brackets snap in while flickering (acquiring); 1300 "TARGET ACQUIRED" tag strobes on
- * 2200+ every 3.2s the lock re-acquires: brackets kick out and flicker, tag blinks with them
- * 1100+ name, line, buttons, about content enter 80ms apart (500 each) -> done ~1.85s
+ * Three things to read: name, education, award and achievement. The text is there from the
+ * first paint; only the camera around it boots (ms from load, once):
+ *    0  frame flickers on and expands (700)
+ *  260  readouts flicker in, 60ms apart
+ *  200  horizon fades in banked and levels out (1100)
  */
-const t = (ms: number) => `--d: ${ms}ms`;
-const tele = (i: number) => `--i: ${i}`;
-const bottomStart = fov.top.length + 2;
-// One line per clause ("… University of Waterloo" / "… at WARG"), so neither breaks mid-phrase.
-const taglineParts = profile.tagline.split(' · ');
 ---
 
 <section id="top" data-sec="hero" class="hero" aria-labelledby="hero-name">
@@ -30,106 +19,53 @@ const taglineParts = profile.tagline.split(' · ');
     <span class="fov__corner fov__corner--tr"></span>
     <span class="fov__corner fov__corner--bl"></span>
     <span class="fov__corner fov__corner--br"></span>
-    <div class="fov__row fov__row--top mono">
-      {fov.top.map((v, i) => (
-        <span class:list={['tele', { rec: i === 0 }]} style={tele(i)}>
+    <div class="fov__row">
+      {telemetry.map((v, i) => (
+        <span class:list={['tele', { rec: i === 0 }]} style={`--i: ${i}`}>
           {v}
         </span>
       ))}
-    </div>
-    <div class="fov__row fov__row--bottom mono">
-      {fov.bottom.map((v, i) => (
-        <span class="tele" style={tele(bottomStart + i)}>
-          {v}
-        </span>
-      ))}
-    </div>
-    <span class="fov__side fov__side--left mono tele" style={tele(fov.top.length)}>
-      {fov.left}
-    </span>
-    <span class="fov__side fov__side--right mono tele" style={tele(fov.top.length + 1)}>
-      {fov.right}
-    </span>
-    <div class="fov__reticle">
-      <span class="fov__line fov__line--l"></span>
-      <span class="fov__cross">
-        <span class="fov__v"></span>
-        <span class="fov__h"></span>
-        <span class="fov__c"></span>
-      </span>
-      <span class="fov__line fov__line--r"></span>
     </div>
   </div>
 
-  <div class="hero__grid">
-    <div class="hero__text">
-      <h1 id="hero-name" class="hero__name enter" style={t(1100)}>
-        {profile.name}
-      </h1>
-      <p class="hero__tagline enter" style={t(1180)}>
-        {taglineParts.map((part, i) => (
-          <>
-            {i > 0 && <span class="visually-hidden"> · </span>}
-            <span class="hero__tl">{part}</span>
-          </>
-        ))}
-      </p>
-      <div class="hero__actions enter" style={t(1260)}>
-        <div class="hero__row">
-          <a class="btn btn--primary" href={profile.resume}>
-            {cta.resume}
-          </a>
-          <a class="btn" href={profile.github} target="_blank" rel="noopener">
-            {cta.github}
-          </a>
-          <a class="btn" href={profile.linkedin} target="_blank" rel="noopener">
-            {cta.linkedin}
-          </a>
-        </div>
-        <a class="btn" href={`mailto:${profile.email}`}>
-          {cta.contact}
-        </a>
-      </div>
-      <div class="hero__about enter" style={t(1340)}>
-        {showTodo && <p class="hero__bio hero__todo">{meta.aboutTodo}</p>}
-        <ul class="hero__meta mono">
-          <li>{profile.education}</li>
-          <li>{profile.award}</li>
-        </ul>
-      </div>
+  <!-- Full content width, so the guide drone holds in the margin to its right. -->
+  <div class="hero__body" data-drone-target>
+    <ul class="hero__facts">
+      {profile.facts.map((f) => (
+        <li>
+          <span class="fact__label">{f.label}</span>
+          <span class="fact__value">{f.value}</span>
+        </li>
+      ))}
+    </ul>
+    <h1 id="hero-name" class="hero__name">
+      <span class="visually-hidden">{profile.name}</span>
+      <svg
+        viewBox={`0 0 ${name.width} ${name.height}`}
+        preserveAspectRatio="xMinYMid"
+        aria-hidden="true"
+      >
+        <path d={name.d}></path>
+      </svg>
+    </h1>
+    <div class="horizon" aria-hidden="true">
+      <span></span>
     </div>
-
-    <div class="hero__side">
-      <div class="hero__target" data-drone-target>
-        <div class="hero__photo">
-          {hasPhoto ? (
-            <img
-              src={profile.photo}
-              alt={meta.portraitAlt}
-              width="560"
-              height="700"
-              fetchpriority="high"
-              decoding="async"
-            />
-          ) : (
-            <div class="hero__placeholder" role="img" aria-label={meta.portraitAlt}>
-              {meta.photoPlaceholder}
-            </div>
-          )}
-        </div>
-        <span class="lock lock--tl" aria-hidden="true"></span>
-        <span class="lock lock--tr" aria-hidden="true"></span>
-        <span class="lock lock--bl" aria-hidden="true"></span>
-        <span class="lock lock--br" aria-hidden="true"></span>
-        <span class="hero__tag mono" aria-hidden="true">
-          {fov.label}
-        </span>
-      </div>
-      {profile.about && (
-        <p class="hero__bio enter" style={t(1340)}>
-          {profile.about}
-        </p>
-      )}
+    <p class="hero__status">
+      {profile.status}
+      <span class="cursor" aria-hidden="true"></span>
+    </p>
+    <div class="hero__actions">
+      <a class="btn" href={profile.resume}>
+        {cta.resume}
+      </a>
+      <a href={`mailto:${profile.email}`}>{cta.email}</a>
+      <a href={profile.github} target="_blank" rel="noopener">
+        {cta.github}
+      </a>
+      <a href={profile.linkedin} target="_blank" rel="noopener">
+        {cta.linkedin}
+      </a>
     </div>
   </div>
 </section>
@@ -137,10 +73,10 @@ const taglineParts = profile.tagline.split(' · ');
 <style>
   .hero {
     position: relative;
-    min-height: max(680px, calc(100svh - 57px));
-    display: grid;
-    place-items: center;
-    padding: 96px max(56px, 7vw) 92px;
+    display: flex;
+    /* Fills a small laptop screen; capped so Projects shows below it on larger ones */
+    min-height: clamp(540px, calc(100svh - 57px), 730px);
+    padding: clamp(88px, 13svh, 116px) 0 56px;
     overflow: hidden;
   }
 
@@ -163,55 +99,31 @@ const taglineParts = profile.tagline.split(' · ');
     left: 0;
     top: 0;
     border-width: 2px 0 0 2px;
-    border-top-left-radius: 10px;
   }
   .fov__corner--tr {
     right: 0;
     top: 0;
     border-width: 2px 2px 0 0;
-    border-top-right-radius: 10px;
   }
   .fov__corner--bl {
     left: 0;
     bottom: 0;
     border-width: 0 0 2px 2px;
-    border-bottom-left-radius: 10px;
   }
   .fov__corner--br {
     right: 0;
     bottom: 0;
     border-width: 0 2px 2px 0;
-    border-bottom-right-radius: 10px;
-  }
-  .fov__row,
-  .fov__side {
-    position: absolute;
-    font-size: 13px;
-    color: var(--text-2);
   }
   .fov__row {
+    position: absolute;
     left: 32px;
     right: 32px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .fov__row--top {
     top: 14px;
+    display: flex;
     justify-content: space-between;
-  }
-  .fov__row--bottom {
-    bottom: 14px;
-    justify-content: space-around;
-  }
-  .fov__side {
-    top: 50%;
-  }
-  .fov__side--left {
-    left: 20px;
-  }
-  .fov__side--right {
-    right: 20px;
+    font-size: 13px;
+    color: var(--text-2);
   }
   .rec::before {
     content: '';
@@ -222,253 +134,134 @@ const taglineParts = profile.tagline.split(' · ');
     border-radius: 50%;
     background: var(--accent);
     vertical-align: 1px;
-    animation: blink 1.2s steps(1) infinite;
   }
 
-  /* Horizon + crosshair: only shown while booting. Its resting state is hidden,
-     so with motion off it never sits across the content. */
-  .fov__reticle {
-    position: absolute;
-    left: 16%;
-    right: 16%;
-    top: 50%;
-    translate: 0 -50%;
+  /* ---------- Content ---------- */
+  .hero__body {
     display: flex;
-    align-items: center;
-    gap: 24px;
-    opacity: 0;
+    flex-direction: column;
+    width: 100%;
+    max-width: calc(var(--content-max) - 2 * var(--gutter));
+    margin: 0 auto;
   }
-  .fov__line {
-    flex: 1;
-    height: 2px;
-    background: var(--text);
-    opacity: 0.85;
+  .hero__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 36px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .fov__line--l {
-    transform-origin: right center;
+  .hero__facts li {
+    padding-left: 16px;
+    border-left: 1px solid var(--text-3);
   }
-  .fov__line--r {
-    transform-origin: left center;
+  .hero__facts li:first-child {
+    margin-right: auto;
   }
-  .fov__cross {
+  .fact__label,
+  .fact__value {
+    display: block;
+    line-height: 1.3;
+  }
+  .fact__label {
+    font-size: 16px;
+    color: var(--text-2);
+  }
+  .fact__value {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  /* Spans the content edge to edge; short windows cap it by height */
+  .hero__name {
+    margin-top: 32px;
+  }
+  .hero__name svg {
+    display: block;
+    width: 100%;
+    max-height: 34svh;
+    fill: var(--text);
+    shape-rendering: crispEdges;
+  }
+
+  /* The camera's horizon and crosshair, in the space it is given between name and actions */
+  .horizon {
     position: relative;
-    flex: none;
-    width: 44px;
-    height: 44px;
+    flex: 1;
+    min-height: 116px;
   }
-  .fov__v,
-  .fov__h,
-  .fov__c {
+  .horizon::before,
+  .horizon::after,
+  .horizon span {
+    content: '';
     position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
   }
-  .fov__v {
-    left: 21px;
-    top: -22px;
-    width: 2px;
-    height: 88px;
-    background: var(--text);
-  }
-  .fov__h {
-    left: -22px;
-    top: 21px;
-    width: 88px;
+  /* Line, broken around the crosshair */
+  .horizon::before {
+    width: 100%;
     height: 2px;
-    background: var(--text);
+    background: linear-gradient(
+      90deg,
+      var(--text-3) calc(50% - 64px),
+      transparent 0 calc(50% + 64px),
+      var(--text-3) 0
+    );
   }
-  .fov__c {
-    left: 17px;
-    top: 17px;
+  .horizon::after {
+    width: 72px;
+    height: 72px;
+    background:
+      linear-gradient(var(--text), var(--text)) center / 2px 100% no-repeat,
+      linear-gradient(var(--text), var(--text)) center / 100% 2px no-repeat;
+  }
+  .horizon span {
+    z-index: 1;
     width: 10px;
     height: 10px;
     background: var(--accent);
   }
-
-  /* ---------- Content ---------- */
-  .hero__grid {
-    position: relative;
-    width: 100%;
-    max-width: 980px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    align-items: center;
-    gap: 48px 88px;
-  }
-  .hero__text {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .hero__name {
-    font-size: clamp(44px, 7vw, 76px);
-    line-height: 1;
+  .hero__status {
+    font-size: 20px;
+    line-height: 1.35;
     font-weight: 700;
-    letter-spacing: -2px;
   }
-  .hero__tagline {
-    margin-top: 16px;
-    font-size: 18px;
-    color: var(--text-2);
-  }
-  .hero__tl {
-    display: block;
-    white-space: nowrap;
-  }
-  /* Right column: portrait, then the About line underneath it */
-  .hero__side {
-    display: flex;
-    flex-direction: column;
-    width: 280px;
-  }
-  .hero__side .hero__bio {
-    margin-top: 22px;
+  .cursor {
+    display: inline-block;
+    width: 0.6em;
+    height: 1.1em;
+    margin-left: 0.3em;
+    background: var(--accent);
+    vertical-align: -0.2em;
+    animation: blink 1.2s steps(1) 4; /* under 5s, then steady */
   }
   .hero__actions {
-    display: inline-grid;
-    gap: 10px;
-    margin-top: 32px;
-  }
-  .hero__row {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-  }
-  .hero__about {
-    align-self: stretch;
-    margin-top: 36px;
-    padding-top: 24px;
-    border-top: 1px solid var(--line);
-  }
-  .hero__bio {
-    max-width: 62ch;
-    color: var(--text-2);
-  }
-  .hero__todo + .hero__meta {
-    margin-top: 16px;
-  }
-  .hero__todo {
-    border: 1px dashed var(--line-strong);
-    padding: 12px 14px;
-    border-radius: var(--radius-chip);
-    font-family: var(--font-mono);
-    font-size: 13px;
-  }
-  .hero__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 28px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 13px;
-    color: var(--text-3);
-  }
-  .hero__meta li {
-    text-wrap: balance;
-  }
-
-  /* Portrait: the "target" */
-  .hero__target {
-    position: relative;
-    width: 280px;
-    aspect-ratio: 4 / 5;
-    margin-bottom: 30px; /* room for the tag */
-  }
-  .hero__photo,
-  .hero__photo img,
-  .hero__placeholder {
-    width: 100%;
-    height: 100%;
-    border-radius: var(--radius-chip);
-  }
-  .hero__photo img {
-    object-fit: cover;
-    outline: 1px solid var(--image-outline);
-    outline-offset: -1px;
-  }
-  .hero__placeholder {
-    display: flex;
     align-items: center;
-    justify-content: center;
-    background: var(--surface-2);
-    border: 1px solid var(--line-card);
-    color: var(--text-3);
-    font-size: 14px;
+    gap: 4px 22px;
+    margin-top: 14px;
   }
-  .lock {
-    position: absolute;
-    width: 24px;
-    height: 24px;
-    border: 0 solid var(--accent);
-  }
-  .lock--tl {
-    left: -10px;
-    top: -10px;
-    border-width: 2px 0 0 2px;
-    --lx: -36px;
-    --ly: -36px;
-  }
-  .lock--tr {
-    right: -10px;
-    top: -10px;
-    border-width: 2px 2px 0 0;
-    --lx: 36px;
-    --ly: -36px;
-  }
-  .lock--bl {
-    left: -10px;
-    bottom: -10px;
-    border-width: 0 0 2px 2px;
-    --lx: -36px;
-    --ly: 36px;
-  }
-  .lock--br {
-    right: -10px;
-    bottom: -10px;
-    border-width: 0 2px 2px 0;
-    --lx: 36px;
-    --ly: 36px;
-  }
-  .hero__tag {
-    position: absolute;
-    left: -10px;
-    top: calc(100% + 18px);
-    font-size: 12px;
-    color: var(--accent);
-    white-space: nowrap;
-  }
-
-  /* ---------- Buttons ---------- */
-  .btn {
+  .hero__actions a {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     min-height: 44px;
-    padding: 0 19px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-btn);
-    font-weight: 500;
+  }
+  .hero__actions .btn {
+    padding: 0 24px;
+    background: var(--text);
+    color: var(--bg);
+    font-weight: 700;
     text-decoration: none;
-    -webkit-tap-highlight-color: transparent;
     transition:
-      border-color var(--dur-hover) ease,
       background-color var(--dur-hover) ease,
       scale var(--dur-press) var(--ease-out);
   }
-  .btn--primary {
-    background: var(--text);
-    border-color: var(--text);
-    color: var(--bg);
-    font-weight: 600;
-  }
   @media (hover: hover) {
-    .btn:hover {
-      border-color: var(--text-3);
-      background: var(--surface);
-    }
-    .btn--primary:hover {
-      border-color: #fff;
+    .hero__actions .btn:hover {
       background: #fff;
-      color: var(--bg);
     }
   }
   .btn:active {
@@ -483,33 +276,17 @@ const taglineParts = profile.tagline.split(' · ');
     animation: tele-on 360ms steps(1, end) both;
     animation-delay: calc(260ms + var(--i) * 60ms);
   }
-  .fov__reticle {
-    animation: reticle 1250ms linear both;
+  .horizon {
+    animation: level-out 1100ms var(--ease) 200ms both;
   }
-  .fov__cross {
-    animation: cross-on 260ms var(--ease-out) 380ms both;
-  }
-  .fov__line {
-    animation: line-draw 450ms var(--ease-out) 480ms both;
-  }
-  .hero__photo {
-    animation: resolve 450ms var(--ease) 950ms both;
-  }
-  /* transform = travel in, opacity = acquire strobe, translate = periodic re-lock */
-  .lock {
-    animation:
-      lock-on 380ms var(--ease-out) 1000ms both,
-      lock-strobe 600ms steps(1, end) 1000ms both,
-      relock 3.2s linear 2200ms infinite;
-  }
-  .hero__tag {
-    animation:
-      tag-strobe 700ms steps(1, end) 1300ms both,
-      tag-relock 3.2s steps(1, end) 2200ms infinite;
-  }
-  .enter {
-    animation: enter 500ms var(--ease) both;
-    animation-delay: var(--d);
+  @keyframes level-out {
+    from {
+      opacity: 0;
+      transform: rotate(-5deg);
+    }
+    30% {
+      opacity: 1;
+    }
   }
 
   /* Feed connecting: a short signal flicker while the frame opens out */
@@ -547,214 +324,70 @@ const taglineParts = profile.tagline.split(' · ');
       opacity: 1;
     }
   }
-  /* Visible from the start, held until the lock (1000ms), gone by 1250ms */
-  @keyframes reticle {
-    0%,
-    80% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-  @keyframes cross-on {
-    from {
-      opacity: 0;
-      transform: scale(1.4);
-    }
-  }
-  @keyframes line-draw {
-    from {
-      transform: scaleX(0);
-    }
-  }
-  @keyframes resolve {
-    from {
-      opacity: 0;
-      filter: blur(6px);
-    }
-  }
-  @keyframes lock-on {
-    from {
-      transform: translate(var(--lx), var(--ly));
-    }
-  }
-  /* Hard on/off flashes while the seeker settles, then solid */
-  @keyframes lock-strobe {
-    0% {
-      opacity: 0;
-    }
-    12% {
-      opacity: 1;
-    }
-    24% {
-      opacity: 0.15;
-    }
-    36% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.2;
-    }
-    62% {
-      opacity: 1;
-    }
-    76% {
-      opacity: 0.35;
-    }
-    86%,
-    100% {
-      opacity: 1;
-    }
-  }
-  /* A quick re-acquire at the start of each cycle, then holds steady */
-  @keyframes relock {
-    0%,
-    14%,
-    100% {
-      translate: 0 0;
-      opacity: 1;
-    }
-    2% {
-      opacity: 0.2;
-    }
-    4% {
-      translate: calc(var(--lx) * 0.22) calc(var(--ly) * 0.22);
-      opacity: 1;
-    }
-    7% {
-      opacity: 0.25;
-    }
-    9% {
-      translate: 0 0;
-      opacity: 1;
-    }
-    11% {
-      opacity: 0.4;
-    }
-  }
-  @keyframes tag-strobe {
-    0% {
-      opacity: 0;
-    }
-    10%,
-    30%,
-    50%,
-    75% {
-      opacity: 1;
-    }
-    20%,
-    40% {
-      opacity: 0;
-    }
-    65% {
-      opacity: 0.3;
-    }
-    100% {
-      opacity: 1;
-    }
-  }
-  @keyframes tag-relock {
-    0%,
-    6%,
-    12%,
-    100% {
-      opacity: 1;
-    }
-    2%,
-    8% {
-      opacity: 0.15;
-    }
-  }
-  @keyframes enter {
-    from {
-      opacity: 0;
-      transform: translateY(12px);
-      filter: blur(4px);
-    }
-  }
 
   /* ---------- Responsive ---------- */
-  /* Side readouts need clear space beside the content column */
-  @media (max-width: 1360px) {
-    .fov__side {
-      display: none;
+  /* Below this the frame would cross the content, so pull the content in */
+  @media (max-width: 1240px) {
+    .hero__body {
+      max-width: none;
+      margin: 0 max(56px, 7vw);
     }
   }
-  @media (max-width: 860px) {
+  @media (max-width: 1100px) {
     .hero {
-      padding-top: 84px;
+      min-height: 0;
     }
-    .hero__grid {
-      grid-template-columns: 1fr;
-      justify-items: center;
-      text-align: center;
-      gap: 36px;
-    }
-    .hero__text {
-      align-items: center;
-    }
-    .hero__row {
-      justify-content: center;
-    }
-    .hero__meta {
-      justify-content: center;
-    }
-    .hero__bio {
-      margin-inline: auto;
-    }
-    /* Stacked: portrait with its About line first, then the text */
-    .hero__side {
-      display: contents;
-    }
-    .hero__target {
-      order: -1;
-      width: 168px;
-    }
-    .hero__side .hero__bio {
-      order: -1;
-      max-width: 30em;
-      margin-top: 0;
-    }
-    .hero__tag {
-      left: 50%;
-      translate: -50% 0;
+    /* Education on its own line, award and achievement under it */
+    .hero__facts li:first-child {
+      margin-right: 30%;
     }
   }
   @media (max-width: 600px) {
     .hero {
-      min-height: 560px;
-      padding: 100px 40px 64px;
+      padding: 64px 0 36px;
     }
-    .fov__row--bottom {
-      display: none;
+    .fov {
+      left: 12px;
+      right: 12px;
+      top: 12px;
+      bottom: 12px;
     }
-    .fov__row--top {
-      font-size: 12px;
+    .fov__row {
       left: 20px;
       right: 20px;
-      gap: 2px 12px;
+      font-size: 12px;
     }
-    .fov__row--top span:nth-child(2) {
-      display: none;
+    .hero__body {
+      margin: 0 28px;
     }
-    .fov__reticle {
-      left: 8%;
-      right: 8%;
+    .hero__facts {
+      flex-direction: column;
+      gap: 12px;
     }
-    .hero__target {
-      width: 136px;
+    .hero__facts li:first-child {
+      margin-right: 0;
     }
-    .hero__tagline {
-      font-size: 16px;
-      text-wrap: balance;
+    .hero__facts li {
+      padding-left: 12px;
     }
-    /* Too narrow to hold a clause per line */
-    .hero__tl {
-      white-space: normal;
+    .fact__label {
+      font-size: 15px;
     }
-    .btn {
-      padding: 0 16px;
+    .fact__value {
+      font-size: 18px;
+    }
+    .hero__name {
+      margin-top: 24px;
+    }
+    .hero__status {
+      font-size: 18px;
+    }
+    .hero__actions {
+      gap: 4px 18px;
+      margin-top: 10px;
+    }
+    .hero__actions .btn {
+      padding: 0 18px;
     }
   }
 </style>

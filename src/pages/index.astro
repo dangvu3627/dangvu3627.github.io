@@ -2,18 +2,18 @@
 import Base from '../layouts/Base.astro';
 import HudBar from '../components/HudBar.astro';
 import HeroFov from '../components/HeroFov.astro';
-import SectionHeader from '../components/SectionHeader.astro';
-import ExperienceItem from '../components/ExperienceItem.astro';
+import Prompt from '../components/Prompt.astro';
 import ProjectCard from '../components/ProjectCard.astro';
-import SkillGroup from '../components/SkillGroup.astro';
+import ExperienceItem from '../components/ExperienceItem.astro';
+import Skills from '../components/Skills.astro';
 import ContactFooter from '../components/ContactFooter.astro';
 import CursorDrone from '../components/CursorDrone.astro';
-import { sections, experience, projects, skills } from '../data/site';
+import { sections, experience, education, projects } from '../data/site';
 
-const sec = (id: string) => sections.find((s) => s.id === id)!;
-const exp = sec('experience');
-const proj = sec('projects');
-const sk = sec('skills');
+const prompt = (id: string) => {
+  const { command, word } = sections.find((s) => s.id === id)!;
+  return { id: `${id}-title`, command, word };
+};
 ---
 
 <Base>
@@ -21,28 +21,9 @@ const sk = sec('skills');
   <main id="main" tabindex="-1">
     <HeroFov />
     <div class="container">
-      <section
-        id={exp.id}
-        data-sec={exp.sec}
-        class="section reveal"
-        aria-labelledby={`${exp.id}-title`}
-      >
-        <SectionHeader {...exp} />
-        <div class="stack">
-          {experience.map((job) => (
-            <ExperienceItem job={job} />
-          ))}
-        </div>
-      </section>
-
-      <section
-        id={proj.id}
-        data-sec={proj.sec}
-        class="section reveal"
-        aria-labelledby={`${proj.id}-title`}
-      >
-        <SectionHeader {...proj} />
-        <div class="grid-projects">
+      <section id="projects" data-sec="projects" class="section" aria-labelledby="projects-title">
+        <Prompt {...prompt('projects')} />
+        <div class="rows">
           {projects.map((p) => (
             <ProjectCard project={p} />
           ))}
@@ -50,17 +31,22 @@ const sk = sec('skills');
       </section>
 
       <section
-        id={sk.id}
-        data-sec={sk.sec}
-        class="section reveal"
-        aria-labelledby={`${sk.id}-title`}
+        id="experience"
+        data-sec="experience"
+        class="section"
+        aria-labelledby="experience-title"
       >
-        <SectionHeader {...sk} />
-        <div class="grid-skills">
-          {skills.map((g) => (
-            <SkillGroup group={g} />
+        <Prompt {...prompt('experience')} />
+        <div class="rows">
+          {[...experience, education].map((job) => (
+            <ExperienceItem job={job} />
           ))}
         </div>
+      </section>
+
+      <section id="skills" data-sec="skills" class="section" aria-labelledby="skills-title">
+        <Prompt {...prompt('skills')} />
+        <Skills />
       </section>
     </div>
   </main>

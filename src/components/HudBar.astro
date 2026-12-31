@@ -1,18 +1,17 @@
 ---
-import { profile, sections, hudMap } from '../data/site';
-const start = hudMap.hero!;
+import { profile, sections, cta } from '../data/site';
 ---
 
-<header class="hud mono">
+<header class="hud">
   <div class="hud__inner">
     <a href="#top" class="hud__brand">
-      <span class="hud__dot blink" aria-hidden="true"></span>
+      <span class="hud__dot" aria-hidden="true"></span>
       <span class="hud__name">{profile.name}</span>
     </a>
     <nav class="hud__nav" aria-label="Sections">
       <div class="hud__track" data-nav-track>
         {sections.map((s) => (
-          <a href={`#${s.id}`} data-nav={s.sec}>
+          <a href={`#${s.id}`} data-nav={s.id}>
             {s.label}
           </a>
         ))}
@@ -24,11 +23,9 @@ const start = hudMap.hero!;
         </div>
       </div>
     </nav>
-    <div class="hud__readout" aria-hidden="true">
-      <span class="hud__val" data-hud-sec>
-        {start.label}
-      </span>
-    </div>
+    <a class="hud__resume" href={profile.resume}>
+      {cta.resume}
+    </a>
   </div>
 </header>
 
@@ -41,7 +38,7 @@ const start = hudMap.hero!;
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--line);
-    font-size: 13px;
+    font-size: 14px;
   }
   .hud__inner {
     max-width: var(--content-max);
@@ -66,8 +63,7 @@ const start = hudMap.hero!;
     background: var(--accent);
   }
   .hud__name {
-    font-family: var(--font-sans);
-    font-weight: 600;
+    font-weight: 700;
     font-size: 15px;
   }
   .hud__nav {
@@ -88,7 +84,6 @@ const start = hudMap.hero!;
     white-space: nowrap;
   }
   .hud__track a {
-    border-radius: 6px;
     color: var(--text-2);
     text-decoration: none;
     transition: color var(--dur-hover) ease;
@@ -108,7 +103,7 @@ const start = hudMap.hero!;
        flashed as a black bar while the clip slid across two links. */
     background: var(--text);
     /* Collapsed until hud.ts measures the active link */
-    clip-path: inset(4px 100% 4px 0 round 6px);
+    clip-path: inset(4px 100% 4px 0);
   }
   .hud__pill span {
     color: var(--bg);
@@ -117,12 +112,10 @@ const start = hudMap.hero!;
   .hud__pill[data-ready] {
     transition: clip-path var(--dur-pill) var(--ease-in-out);
   }
-  .hud__readout {
-    white-space: nowrap;
-  }
-  .hud__val {
-    color: var(--text-2);
-    letter-spacing: 0.04em;
+  .hud__resume {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   @media (max-width: 860px) {
@@ -141,6 +134,19 @@ const start = hudMap.hero!;
     }
     .hud__nav::-webkit-scrollbar {
       display: none;
+    }
+    /* Tight enough for all four links to fit a 360px screen */
+    .hud__track {
+      margin-left: -8px;
+      font-size: 13px;
+    }
+    .hud__track,
+    .hud__pill {
+      gap: 0;
+    }
+    .hud__track a,
+    .hud__pill span {
+      padding: 0 8px;
     }
   }
 </style>

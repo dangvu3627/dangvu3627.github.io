@@ -1,0 +1,9 @@
+---
+/** Renders **bold** spans from the copy in site.ts. */
+interface Props {
+  text: string;
+}
+const parts = Astro.props.text.split('**');
+---
+
+{parts.map((part, i) => (i % 2 ? <strong>{part}</strong> : part))}
