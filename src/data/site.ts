@@ -85,12 +85,20 @@ export const projects: Project[] = [
     tags: ['C++', 'Arduino', 'nRF24L01', 'MPU6050', 'ESCs'],
   },
   {
-    name: 'FarmBot',
-    date: 'Nov 2026',
-    url: 'https://github.com/dangvu3627/FarmBot',
-    image: '/img/projects/farmbot.webp',
-    desc: 'Battery-powered handheld game console on an ESP32 with a 128x64 OLED and rotary encoder; 30 Hz main loop and CRC-32-checked saves to flash.',
-    tags: ['C++', 'ESP32', 'PlatformIO', 'I2C'],
+    name: 'CHIP-8 Emulator',
+    date: 'Dec 2026',
+    url: 'https://github.com/dangvu3627/chip8-emu',
+    image: '/img/projects/chip8.webp',
+    desc: 'Emulator for the 1977 CHIP-8 virtual machine: 34 opcodes, 60 Hz timers and display, and original hardware quirks checked against a public test suite. Runs Pong and Tetris.',
+    tags: ['C++', 'SDL2', 'CMake'],
+  },
+  {
+    name: 'WATcourses',
+    date: 'Dec 2026',
+    url: 'https://github.com/dangvu3627/WATcourses',
+    image: '/img/projects/watcourses.webp',
+    desc: 'Degree planner for Waterloo CS students: 18 degree plans and 404 courses on a drag-and-drop prerequisite graph that rejects moves breaking prerequisite order.',
+    tags: ['TypeScript', 'React', 'Vitest', 'GitHub Actions'],
   },
   {
     name: 'Split',
@@ -111,7 +119,7 @@ export const projects: Project[] = [
 ];
 
 export const skills: SkillGroup[] = [
-  { group: 'Languages', items: ['C', 'C++', 'Python', 'JavaScript'] },
+  { group: 'Languages', items: ['C', 'C++', 'Python', 'JavaScript', 'TypeScript'] },
   { group: 'Microcontrollers', items: ['STM32', 'ESP32', 'Arduino (ATmega328P)'] },
   { group: 'Protocols', items: ['CAN', 'SPI', 'I2C', 'UART', 'PWM', 'PPM', 'ADC'] },
   {
