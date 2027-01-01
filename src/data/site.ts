@@ -1,7 +1,7 @@
 /** Fields marked "bold" may wrap their key fact in **double asterisks**. */
 export interface Profile {
   name: string;
-  /** Hero, above the name: education first, then award and achievement */
+  /** Hero, under the horizon: education left, current work right */
   facts: { label: string; value: string }[];
   status: string;
   about: string;
@@ -33,6 +33,8 @@ export interface Project {
   image: string;
   /** Bold */
   points: string[];
+  /** Bold. The story behind it, in Sam's own words */
+  note?: string;
   tags: string[];
   /** Large picture and heading */
   lead?: boolean;
@@ -49,8 +51,7 @@ export const profile: Profile = {
   name: 'Sam Vu',
   facts: [
     { label: 'Studying Computer Science at', value: 'University of Waterloo' },
-    { label: 'Awarded the', value: "President's Scholarship" },
-    { label: 'Top 16 at', value: 'Ontario Tech Sumobot' },
+    { label: 'Currently contributing to', value: 'WARG Embedded Flight Software Team' },
   ],
   status: 'Open to Summer 2027 co-op',
   about: 'An aspiring dreamer who wants to put things to the sky',
@@ -117,6 +118,7 @@ export const projects: Project[] = [
       'Passes **all six** Timendus quirk checks, after fixing carry-flag and memory-safety bugs',
       '**60 Hz** timers, input and display, decoupled from CPU speed',
     ],
+    note: "**Hardest bug:** drawing sprites. In Pong, moving the paddle past the top edge made random dots appear until I got the clipping right. I started from Austin Morlan's guide, then guarded every memory read and write, checked ROM loading and got SDL2 audio working. I kept it modular in case I come back to it.",
     tags: ['C++', 'SDL2', 'CMake'],
   },
   {
@@ -145,12 +147,13 @@ export const projects: Project[] = [
     lead: true,
     links: [{ label: 'GitHub', href: 'https://github.com/dangvu3627/Arduino-Drone' }],
     image: '/img/projects/drone.webp',
-    // It never flew properly, so don't call it flight-tested.
+    // It never took off, so don't call it flight-tested.
     points: [
       'Arduino Nano with an **MPU6050 IMU**',
       '**6-channel** controller, and a receiver with a **1\u00a0s failsafe**',
-      'Radio link and motors tested on the ground; it did not reach stable flight',
+      'Radio link and motors **tested on the ground**',
     ],
+    note: "**What went wrong:** the sensor readings were too unstable for it to take off. Before that, the radio modules wouldn't pair until I changed their input voltage. That taught me to check the hardware first instead of working around it in code.",
     tags: ['C++', 'Arduino', 'nRF24L01', 'MPU6050', 'ESCs'],
   },
   {

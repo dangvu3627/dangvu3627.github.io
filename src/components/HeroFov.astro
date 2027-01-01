@@ -5,7 +5,7 @@ import { profile, telemetry, cta } from '../data/site';
 const name = blockText(profile.name);
 
 /*
- * Three things to read: name, education, award and achievement. The text is there from the
+ * Three things to read: name, education, current work. The text is there from the
  * first paint; only the camera around it boots (ms from load, once):
  *    0  frame flickers on and expands (700)
  *  260  readouts flicker in, 60ms apart
@@ -30,19 +30,11 @@ const name = blockText(profile.name);
 
   <!-- Full content width, so the guide drone holds in the margin to its right. -->
   <div class="hero__body" data-drone-target>
-    <ul class="hero__facts">
-      {profile.facts.map((f) => (
-        <li>
-          <span class="fact__label">{f.label}</span>
-          <span class="fact__value">{f.value}</span>
-        </li>
-      ))}
-    </ul>
     <h1 id="hero-name" class="hero__name">
       <span class="visually-hidden">{profile.name}</span>
       <svg
         viewBox={`0 0 ${name.width} ${name.height}`}
-        preserveAspectRatio="xMinYMid"
+        preserveAspectRatio="xMidYMid"
         aria-hidden="true"
       >
         <path d={name.d}></path>
@@ -51,21 +43,31 @@ const name = blockText(profile.name);
     <div class="horizon" aria-hidden="true">
       <span></span>
     </div>
-    <p class="hero__status">
-      {profile.status}
-      <span class="cursor" aria-hidden="true"></span>
-    </p>
-    <div class="hero__actions">
-      <a class="btn" href={profile.resume}>
-        {cta.resume}
-      </a>
-      <a href={`mailto:${profile.email}`}>{cta.email}</a>
-      <a href={profile.github} target="_blank" rel="noopener">
-        {cta.github}
-      </a>
-      <a href={profile.linkedin} target="_blank" rel="noopener">
-        {cta.linkedin}
-      </a>
+    <div class="hero__lower">
+      <ul class="hero__facts">
+        {profile.facts.map((f) => (
+          <li>
+            <span class="fact__label">{f.label}</span>
+            <span class="fact__value">{f.value}</span>
+          </li>
+        ))}
+        <li class="hero__status">
+          {profile.status}
+          <span class="cursor" aria-hidden="true"></span>
+        </li>
+      </ul>
+      <div class="hero__actions">
+        <a class="btn" href={profile.resume}>
+          {cta.resume}
+        </a>
+        <a href={`mailto:${profile.email}`}>{cta.email}</a>
+        <a href={profile.github} target="_blank" rel="noopener">
+          {cta.github}
+        </a>
+        <a href={profile.linkedin} target="_blank" rel="noopener">
+          {cta.linkedin}
+        </a>
+      </div>
     </div>
   </div>
 </section>
@@ -74,9 +76,9 @@ const name = blockText(profile.name);
   .hero {
     position: relative;
     display: flex;
-    /* Fills a small laptop screen; capped so Projects shows below it on larger ones */
-    min-height: clamp(540px, calc(100svh - 57px), 730px);
-    padding: clamp(88px, 13svh, 116px) 0 56px;
+    /* Fills the first screen on a laptop, without stretching on tall ones */
+    min-height: clamp(540px, calc(100svh - 57px), 705px);
+    padding: 56px 0;
     overflow: hidden;
   }
 
@@ -144,20 +146,32 @@ const name = blockText(profile.name);
     max-width: calc(var(--content-max) - 2 * var(--gutter));
     margin: 0 auto;
   }
+  /* Equal space above and below holds the name and horizon, as one
+     block, in the middle of the frame. On short windows the
+     space above gives way first, down to the room the camera readouts need. */
+  .hero__body::before {
+    content: '';
+    flex: 1 1 0;
+    min-height: 32px;
+  }
+  .hero__lower {
+    display: grid;
+    flex: 1 1 0;
+    align-content: end;
+  }
+  /* Education left, work and availability right. The actions share the cell, bottom left. */
   .hero__facts {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-area: 1 / 1;
+    grid-template-columns: 1fr auto;
     gap: 14px 36px;
-    margin: 0;
+    margin: 24px 0 0;
     padding: 0;
     list-style: none;
   }
   .hero__facts li {
     padding-left: 16px;
-    border-left: 1px solid var(--text-3);
-  }
-  .hero__facts li:first-child {
-    margin-right: auto;
+    border-left: 1px solid var(--line-strong);
   }
   .fact__label,
   .fact__value {
@@ -165,30 +179,28 @@ const name = blockText(profile.name);
     line-height: 1.3;
   }
   .fact__label {
-    font-size: 16px;
-    color: var(--text-2);
+    font-size: 14px;
+    color: var(--text-3);
   }
   .fact__value {
-    font-size: 20px;
+    font-size: 17px;
     font-weight: 700;
+    color: var(--text-2);
   }
   /* Spans the content edge to edge; short windows cap it by height */
-  .hero__name {
-    margin-top: 32px;
-  }
   .hero__name svg {
     display: block;
     width: 100%;
-    max-height: 34svh;
+    max-height: 30svh;
     fill: var(--text);
     shape-rendering: crispEdges;
   }
 
-  /* The camera's horizon and crosshair, in the space it is given between name and actions */
+  /* The camera's horizon and crosshair, in the space it is given between name and facts */
   .horizon {
     position: relative;
-    flex: 1;
-    min-height: 116px;
+    height: 72px; /* the crosshair's own height */
+    margin-top: 34px;
   }
   .horizon::before,
   .horizon::after,
@@ -223,9 +235,11 @@ const name = blockText(profile.name);
     height: 10px;
     background: var(--accent);
   }
-  .hero__status {
+  .hero__facts .hero__status {
+    grid-column: 2;
+    border-color: transparent;
     font-size: 20px;
-    line-height: 1.35;
+    line-height: 44px; /* level with the buttons */
     font-weight: 700;
   }
   .cursor {
@@ -241,8 +255,10 @@ const name = blockText(profile.name);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: start;
     gap: 4px 22px;
-    margin-top: 14px;
   }
   .hero__actions a {
     display: inline-flex;
@@ -336,10 +352,26 @@ const name = blockText(profile.name);
   @media (max-width: 1100px) {
     .hero {
       min-height: 0;
+      padding-top: 88px;
     }
-    /* Education on its own line, award and achievement under it */
-    .hero__facts li:first-child {
-      margin-right: 30%;
+    .hero__body::before {
+      display: none;
+    }
+    /* One column: facts, availability, then actions */
+    .hero__facts {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .hero__facts .hero__status {
+      grid-column: 1;
+      margin-top: 10px;
+      padding-left: 0;
+      border: 0;
+      line-height: 1.35;
+    }
+    .hero__actions {
+      grid-area: 2 / 1;
+      margin-top: 14px;
     }
   }
   @media (max-width: 600px) {
@@ -360,26 +392,13 @@ const name = blockText(profile.name);
     .hero__body {
       margin: 0 28px;
     }
-    .hero__facts {
-      flex-direction: column;
-      gap: 12px;
-    }
-    .hero__facts li:first-child {
-      margin-right: 0;
-    }
     .hero__facts li {
       padding-left: 12px;
     }
-    .fact__label {
+    .fact__value {
       font-size: 15px;
     }
-    .fact__value {
-      font-size: 18px;
-    }
-    .hero__name {
-      margin-top: 24px;
-    }
-    .hero__status {
+    .hero__facts .hero__status {
       font-size: 18px;
     }
     .hero__actions {

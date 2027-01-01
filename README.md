@@ -14,9 +14,9 @@ The theme stays in the frame, the type and the motion. The content follows one r
 
 ## What's inside
 
-- **Intro:** my name, my degree and my top awards, right in the opening view
-- **Projects:** hardware and software builds with their key facts, an emulator demo clip, and links to the source
-- **Experience:** embedded flight software at WARG, robotics team leadership, and my education
+- **Intro:** my name, my degree and the team I work with, right in the opening view
+- **Projects:** hardware and software builds with their key facts, what went wrong along the way, an emulator demo clip, and links to the source
+- **Experience:** embedded flight software at WARG, robotics team leadership, and my education and awards
 - **Skills:** languages, microcontrollers, protocols, embedded concepts, hardware and tools
 - **Contact:** email, GitHub and LinkedIn
 
