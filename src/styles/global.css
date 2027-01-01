@@ -147,7 +147,7 @@ main:focus {
   color: var(--text-3);
 }
 .points strong {
-  color: var(--text);
+  color: var(--fact);
   font-weight: 700;
 }
 

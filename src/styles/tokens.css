@@ -11,6 +11,7 @@
   --heading: #f2c14e; /* section and card titles */
   --link: #7dc4a0; /* anything you can click */
   --link-hover: #b0e3c9;
+  --fact: #8fe3b0; /* bold key facts: the link green, brighter to stand out in grey text */
   --accent: #ff3b3b; /* camera marks, drone, focus ring */
 
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
