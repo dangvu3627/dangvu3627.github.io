@@ -57,7 +57,7 @@ public/
 
 ## Design tokens
 
-One near-black ground and grey text, with one job per colour: yellow for headings and the top bar's Resume link, green for other links and bold key facts, red for camera marks (record dot, target brackets, guide drone, focus ring). The hero is the exception: its name, links and Resume button stay white.
+One near-black ground and grey text, with one job per colour: yellow for headings and the top bar's Resume link, green for other links and bold key facts, red for camera marks (record dot, target brackets, guide drone, focus ring). The hero is the exception: its name, links and Resume button stay white, and the button turns yellow on hover.
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ Other tokens:
 One page, top to bottom, in this order. Each section has an `id` (for anchor links) and a `data-sec` attribute (for the HUD readout).
 
 1. **Sticky HUD bar** (`header`, always visible): see HUD components.
-2. **Hero** (`#top`, `data-sec="hero"`, min-height 680px, or 560px under 600px): the full FOV frame. Centre column, max 760px:
+2. **Hero** (`#top`, `data-sec="hero"`, fills the first screen under the top bar): the full FOV frame. Centre column, max 760px:
    - Mono label "TARGET ACQUIRED" in `--text-3`.
    - h1 "Sam Vu".
    - One line: "Computer Science (Co-op) at the University of Waterloo · Digital Hardware Specialization · Embedded flight software at WARG".
