@@ -1,0 +1,252 @@
+---
+import { cta } from '../data/site';
+
+/*
+ * FPV camera startup, played over the page on a visitor's first visit only (ms from first paint):
+ *     0  black
+ *   200  faint static, one slow blink at 850
+ *  1150  static cuts out, then an aperture opens on the page
+ *  1900  gone
+ *
+ * It is hidden unless the script below asks for it before the first paint, and CSS alone ends
+ * it, so a blocked or failed script leaves the finished page and never a black screen. The
+ * script at the bottom only ends it early. Add ?intro to the address to replay it.
+ */
+---
+
+<script is:inline>
+  // Runs before the page below it is painted. Skips reloads, Back, links to a section, tabs
+  // opened in the background, reduced motion, and browsers that won't remember the visit.
+  try {
+    const key = 'intro-seen';
+    const replay = new URLSearchParams(location.search).has('intro');
+    const fresh =
+      !location.hash &&
+      performance.getEntriesByType('navigation')[0]?.type === 'navigate' &&
+      document.visibilityState === 'visible' &&
+      !localStorage.getItem(key);
+    if ((replay || fresh) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      localStorage.setItem(key, '1');
+      document.documentElement.dataset.intro = 'play';
+    }
+  } catch {
+    // Storage blocked: no intro, or it would play on every visit
+  }
+</script>
+
+<div class="intro" data-intro-root>
+  <div class="intro__rim" aria-hidden="true"></div>
+  <div class="intro__blades" aria-hidden="true" data-intro-blades></div>
+  <div class="intro__static" aria-hidden="true"></div>
+  <button class="intro__skip" type="button">
+    {cta.skipIntro}
+  </button>
+</div>
+
+<style>
+  /* Animated by the aperture. Without @property support it opens in one step instead. */
+  @property --r {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+  }
+  @property --a {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  .intro {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-intro='play']) .intro {
+      display: block;
+    }
+  }
+  .intro {
+    position: fixed;
+    inset: 0;
+    z-index: 1100; /* above the guide drone */
+    overflow: hidden;
+    pointer-events: none; /* only the closed blades and the button catch clicks */
+    animation: intro-end 1900ms step-end forwards;
+  }
+  @keyframes intro-end {
+    to {
+      visibility: hidden;
+    }
+  }
+
+  /* A six-sided hole that grows from the middle while it turns */
+  .intro__blades,
+  .intro__rim {
+    position: absolute;
+    inset: 0;
+    pointer-events: auto;
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      calc(50% + var(--r) * cos(var(--a))) calc(50% + var(--r) * sin(var(--a))),
+      calc(50% + var(--r) * cos(var(--a) + 60deg)) calc(50% + var(--r) * sin(var(--a) + 60deg)),
+      calc(50% + var(--r) * cos(var(--a) + 120deg)) calc(50% + var(--r) * sin(var(--a) + 120deg)),
+      calc(50% + var(--r) * cos(var(--a) + 180deg)) calc(50% + var(--r) * sin(var(--a) + 180deg)),
+      calc(50% + var(--r) * cos(var(--a) + 240deg)) calc(50% + var(--r) * sin(var(--a) + 240deg)),
+      calc(50% + var(--r) * cos(var(--a) + 300deg)) calc(50% + var(--r) * sin(var(--a) + 300deg)),
+      calc(50% + var(--r) * cos(var(--a))) calc(50% + var(--r) * sin(var(--a))),
+      0 0
+    );
+    animation: aperture 750ms cubic-bezier(0.6, 0, 0.3, 1) 1150ms both;
+  }
+  .intro__rim {
+    background: var(--text-3);
+  }
+  .intro__blades {
+    background: var(--bg);
+    animation-name: aperture-wide; /* a hair wider than the rim, which shows as a thin edge */
+  }
+  .intro__blades::before {
+    /* The six blades, shaded so they can be told apart as they turn */
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-conic-gradient(
+      from calc(var(--a) + 90deg),
+      var(--surface-2) 0deg,
+      var(--bg) 58deg,
+      var(--line-strong) 59.6deg 60deg
+    );
+    animation:
+      aperture 750ms cubic-bezier(0.6, 0, 0.3, 1) 1150ms both,
+      blades-in 200ms linear 1100ms both;
+  }
+  @keyframes aperture {
+    from {
+      --r: 0px;
+      --a: 0deg;
+    }
+    to {
+      --r: 84vmax;
+      --a: 75deg;
+    }
+  }
+  @keyframes aperture-wide {
+    from {
+      --r: 0px;
+      --a: 0deg;
+    }
+    1% {
+      --r: 4px;
+    }
+    to {
+      --r: calc(84vmax + 4px);
+      --a: 75deg;
+    }
+  }
+  @keyframes blades-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Fixed grain that jumps about. Kept faint, with one slow dip: well clear of flashing. */
+  .intro__static {
+    position: absolute;
+    inset: -128px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .94 0 0 0 0 .95 1.6 1.6 0 0 -1.2'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:
+      signal 1150ms linear both,
+      grain 400ms steps(1) 3;
+  }
+  @keyframes signal {
+    0%,
+    17% {
+      opacity: 0;
+    }
+    30%,
+    70% {
+      opacity: 0.42;
+    }
+    80% {
+      opacity: 0.06;
+    }
+    90% {
+      opacity: 0.42;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes grain {
+    0% {
+      transform: none;
+    }
+    20% {
+      transform: translate(-61px, 37px);
+    }
+    40% {
+      transform: translate(43px, -89px);
+    }
+    60% {
+      transform: translate(-97px, -53px);
+    }
+    80% {
+      transform: translate(79px, 101px);
+    }
+  }
+
+  .intro__skip {
+    position: absolute;
+    right: max(24px, 4vw);
+    bottom: 24px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--text-3);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    pointer-events: auto;
+    cursor: pointer;
+    animation: skip-out 250ms linear 1550ms both;
+  }
+  @keyframes skip-out {
+    to {
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const intro = document.querySelector<HTMLElement>('[data-intro-root]');
+
+  if (intro && root.dataset.intro === 'play') {
+    const stop = new AbortController();
+    const end = (): void => {
+      if (stop.signal.aborted) return;
+      stop.abort();
+      if (intro.contains(document.activeElement)) {
+        document.getElementById('main')?.focus({ preventScroll: true });
+      }
+      root.dataset.intro = 'done';
+      document.dispatchEvent(new Event('intro:end')); // the guide drone takes off on this
+    };
+    // `click`, not pointerdown: the press that ends it can't land on a link underneath.
+    const on = (type: string, fn: (e: Event) => void): void =>
+      addEventListener(type, fn, { signal: stop.signal, passive: true });
+    on('click', end);
+    on('wheel', end);
+    on('touchmove', end);
+    on('keydown', (e) => {
+      if (!['Shift', 'Control', 'Alt', 'Meta'].includes((e as KeyboardEvent).key)) end();
+    });
+    intro.addEventListener('animationend', (e) => e.target === intro && end());
+    // The CSS may have finished before this script loaded
+    if (getComputedStyle(intro).visibility === 'hidden') end();
+  }
+</script>

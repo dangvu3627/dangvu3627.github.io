@@ -8,7 +8,7 @@ The site brings together my experience, projects and technical skills in embedde
 
 ## Concept
 
-The page is a terminal seen through a drone's camera. My name fills the opening view in chunky block pixels, like the CHIP-8 screen my emulator draws, inside the camera's frame, horizon and crosshair. Below it, each section opens with a shell prompt and each entry sits in its own terminal pane. On larger screens a small drone flies alongside, marking the entry you are reading.
+The page is a terminal seen through a drone's camera. My name fills the opening view in chunky block pixels, like the CHIP-8 screen my emulator draws, inside the camera's frame. On a first visit the camera powers up: a moment of static, then an aperture opens onto the page. Below it, each section opens with a shell prompt and each entry sits in its own terminal pane. On larger screens a small drone flies alongside, marking the entry you are reading.
 
 The theme stays in the frame, the type and the motion. The content follows one rule: a recruiter should get the main points by skimming, and find the detail right where they stop.
 

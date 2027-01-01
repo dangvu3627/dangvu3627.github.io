@@ -4,13 +4,7 @@ import { profile, telemetry, cta } from '../data/site';
 
 const name = blockText(profile.name);
 
-/*
- * Three things to read: name, education, current work. The text is there from the
- * first paint; only the camera around it boots (ms from load, once):
- *    0  frame flickers on and expands (700)
- *  260  readouts flicker in, 60ms apart
- *  200  horizon fades in banked and levels out (1100)
- */
+/* Three things to read: name, education, current work. All of it is there from the first paint. */
 ---
 
 <section id="top" data-sec="hero" class="hero" aria-labelledby="hero-name">
@@ -21,9 +15,7 @@ const name = blockText(profile.name);
     <span class="fov__corner fov__corner--br"></span>
     <div class="fov__row">
       {telemetry.map((v, i) => (
-        <span class:list={['tele', { rec: i === 0 }]} style={`--i: ${i}`}>
-          {v}
-        </span>
+        <span class:list={{ rec: i === 0 }}>{v}</span>
       ))}
     </div>
   </div>
@@ -40,9 +32,6 @@ const name = blockText(profile.name);
         <path d={name.d}></path>
       </svg>
     </h1>
-    <div class="horizon" aria-hidden="true">
-      <span></span>
-    </div>
     <div class="hero__lower">
       <ul class="hero__facts">
         {profile.facts.map((f) => (
@@ -77,7 +66,7 @@ const name = blockText(profile.name);
     position: relative;
     display: flex;
     /* Fills the first screen on a laptop, without stretching on tall ones */
-    min-height: clamp(540px, calc(100svh - 57px), 705px);
+    min-height: clamp(540px, calc(100svh - 57px), 620px);
     padding: 56px 0;
     overflow: hidden;
   }
@@ -146,8 +135,7 @@ const name = blockText(profile.name);
     max-width: calc(var(--content-max) - 2 * var(--gutter));
     margin: 0 auto;
   }
-  /* Equal space above and below holds the name and horizon, as one
-     block, in the middle of the frame. On short windows the
+  /* Equal space above and below holds the name in the middle of the frame. On short windows the
      space above gives way first, down to the room the camera readouts need. */
   .hero__body::before {
     content: '';
@@ -165,7 +153,7 @@ const name = blockText(profile.name);
     grid-area: 1 / 1;
     grid-template-columns: 1fr auto;
     gap: 14px 36px;
-    margin: 24px 0 0;
+    margin: 36px 0 0;
     padding: 0;
     list-style: none;
   }
@@ -196,45 +184,6 @@ const name = blockText(profile.name);
     shape-rendering: crispEdges;
   }
 
-  /* The camera's horizon and crosshair, in the space it is given between name and facts */
-  .horizon {
-    position: relative;
-    height: 72px; /* the crosshair's own height */
-    margin-top: 34px;
-  }
-  .horizon::before,
-  .horizon::after,
-  .horizon span {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    translate: -50% -50%;
-  }
-  /* Line, broken around the crosshair */
-  .horizon::before {
-    width: 100%;
-    height: 2px;
-    background: linear-gradient(
-      90deg,
-      var(--text-3) calc(50% - 64px),
-      transparent 0 calc(50% + 64px),
-      var(--text-3) 0
-    );
-  }
-  .horizon::after {
-    width: 72px;
-    height: 72px;
-    background:
-      linear-gradient(var(--text), var(--text)) center / 2px 100% no-repeat,
-      linear-gradient(var(--text), var(--text)) center / 100% 2px no-repeat;
-  }
-  .horizon span {
-    z-index: 1;
-    width: 10px;
-    height: 10px;
-    background: var(--accent);
-  }
   .hero__facts .hero__status {
     grid-column: 2;
     border-color: transparent;
@@ -282,63 +231,6 @@ const name = blockText(profile.name);
   }
   .btn:active {
     scale: 0.96;
-  }
-
-  /* ---------- Boot sequence ---------- */
-  .fov {
-    animation: fov-on 700ms var(--ease) both;
-  }
-  .tele {
-    animation: tele-on 360ms steps(1, end) both;
-    animation-delay: calc(260ms + var(--i) * 60ms);
-  }
-  .horizon {
-    animation: level-out 1100ms var(--ease) 200ms both;
-  }
-  @keyframes level-out {
-    from {
-      opacity: 0;
-      transform: rotate(-5deg);
-    }
-    30% {
-      opacity: 1;
-    }
-  }
-
-  /* Feed connecting: a short signal flicker while the frame opens out */
-  @keyframes fov-on {
-    0% {
-      opacity: 0;
-      transform: scale(0.6);
-    }
-    12% {
-      opacity: 0.85;
-    }
-    20% {
-      opacity: 0.2;
-    }
-    32% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes tele-on {
-    0% {
-      opacity: 0;
-    }
-    30% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.25;
-    }
-    70%,
-    100% {
-      opacity: 1;
-    }
   }
 
   /* ---------- Responsive ---------- */

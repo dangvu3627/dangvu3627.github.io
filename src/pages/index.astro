@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Intro from '../components/Intro.astro';
 import HudBar from '../components/HudBar.astro';
 import HeroFov from '../components/HeroFov.astro';
 import Prompt from '../components/Prompt.astro';
@@ -17,6 +18,7 @@ const prompt = (id: string) => {
 ---
 
 <Base>
+  <Intro />
   <HudBar />
   <main id="main" tabindex="-1">
     <HeroFov />

@@ -1,7 +1,7 @@
 /** Fields marked "bold" may wrap their key fact in **double asterisks**. */
 export interface Profile {
   name: string;
-  /** Hero, under the horizon: education left, current work right */
+  /** Hero, under the name: education left, current work right */
   facts: { label: string; value: string }[];
   status: string;
   about: string;
@@ -244,6 +244,7 @@ export const cta = {
   email: 'Email',
   playDemo: 'Play demo',
   pauseDemo: 'Pause demo',
+  skipIntro: 'Skip intro',
 };
 
 export const contact = {

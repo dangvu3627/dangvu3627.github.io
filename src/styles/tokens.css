@@ -15,8 +15,6 @@
   --gutter: 24px;
   --section-pad: 72px;
 
-  /* Load motion (spec): frame + hero boot */
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* Interactive state */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

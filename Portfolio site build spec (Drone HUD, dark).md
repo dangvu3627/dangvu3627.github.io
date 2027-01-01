@@ -139,7 +139,7 @@ Three pieces carry the drone look. All of them are decorative except the HUD bar
 
 ## Motion
 
-All motion is short and never blocks content: the hero is readable within 1s, and nothing waits on a loader. Under `prefers-reduced-motion: reduce`, every animation below is off and content shows in its final state.
+All motion is short and never blocks content: the hero is readable at once, except on a first visit, where a skippable camera startup covers it for at most 2s. Under `prefers-reduced-motion: reduce`, every animation below is off and content shows in its final state.
 
 | Effect | Trigger | Spec |
 | --- | --- | --- |
@@ -293,7 +293,7 @@ The build is done when every box below is ticked; the open items are for Sam and
 - [ ] Page matches the mockup's layout, colours and type at 1440px and 390px
 - [ ] All content comes from `src/data/site.ts`; no copy is hard-coded in components
 - [ ] Name, tagline, Resume and Email are visible above the fold at 1280×720 and 390×844
-- [ ] Load animation finishes within 1.2s; no loader screen
+- [ ] First-visit intro is gone within 2s, can be skipped, and never replays on reload or Back
 - [ ] Sections reveal on scroll in Chrome and show statically in Safari/Firefox without scroll-timeline support
 - [ ] SEC/ALT readout and active nav link update while scrolling
 - [ ] Target brackets appear on hover and keyboard focus

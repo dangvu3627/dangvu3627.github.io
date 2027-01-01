@@ -758,7 +758,7 @@ const parts: Part[] = [
     !reduce.matches
   ) {
     const LABELS = JSON.parse(el.dataset.labels ?? '{}') as Record<string, string>;
-    const TAKEOFF_AT = 700; // power-up on the corner begins while the hero boots
+    const TAKEOFF_AT = 700; // pause on the corner before power-up, after any intro
     const EDGE = 56; // keep the whole drone inside the page
     const LIFT = 36; // px of altitude between flying and sitting on the ground plane
     const GROUND_DY = 28; // the ground point sits this far below the drone's anchor on screen
@@ -1645,10 +1645,15 @@ const parts: Part[] = [
     let launchAt = 0;
     requestAnimationFrame(frame);
     requestAnimationFrame(() => el.classList.add('is-on'));
-    setTimeout(() => {
-      launched = true;
-      launchAt = performance.now() + 1400;
-      retarget();
-    }, TAKEOFF_AT);
+    const launch = () =>
+      setTimeout(() => {
+        launched = true;
+        launchAt = performance.now() + 1400;
+        retarget();
+      }, TAKEOFF_AT);
+    // Intro.astro covers the page on a first visit: wait, so take-off is seen.
+    if (document.documentElement.dataset.intro === 'play')
+      document.addEventListener('intro:end', launch, { once: true });
+    else launch();
   }
 </script>
