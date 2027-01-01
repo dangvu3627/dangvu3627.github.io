@@ -6,8 +6,10 @@ import noise from '../assets/static.png?inline';
 /*
  * FPV camera startup, played over the page on a visitor's first visit only (ms from first paint):
  *     0  black
- *   250  colour static, one slow blink at 1300
- *  1750  static cuts out, then an aperture opens on the page
+ *   150  colour static, one blink at 560
+ *   800  static cuts out and an aperture opens partway on the hero, zoomed in
+ *  1150  the camera looks around: left of the name, right of it, down to the availability line
+ *  2300  it pulls back while the aperture opens all the way
  *  3000  gone
  *
  * It is hidden unless the script below asks for it before the first paint, and CSS alone ends
@@ -71,7 +73,7 @@ import noise from '../assets/static.png?inline';
     inset: 0;
     z-index: 1100; /* above the guide drone */
     overflow: hidden;
-    pointer-events: none; /* only the closed blades and the button catch clicks */
+    /* Catches every click until it ends, so skipping can't open a link seen through the hole */
     animation: intro-end 3000ms step-end forwards;
   }
   @keyframes intro-end {
@@ -85,7 +87,6 @@ import noise from '../assets/static.png?inline';
   .intro__rim {
     position: absolute;
     inset: 0;
-    pointer-events: auto;
     clip-path: polygon(
       evenodd,
       0 0,
@@ -102,7 +103,7 @@ import noise from '../assets/static.png?inline';
       calc(50% + var(--r) * cos(var(--a))) calc(50% + var(--r) * sin(var(--a))),
       0 0
     );
-    animation: aperture 1200ms cubic-bezier(0.6, 0, 0.3, 1) 1750ms both;
+    animation: aperture 2200ms linear 800ms both;
   }
   .intro__rim {
     background: var(--text-3);
@@ -123,35 +124,116 @@ import noise from '../assets/static.png?inline';
       var(--line-strong) 59.6deg 60deg
     );
     animation:
-      aperture 1200ms cubic-bezier(0.6, 0, 0.3, 1) 1750ms both,
-      blades-in 200ms linear 1700ms both;
+      aperture 2200ms linear 800ms both,
+      blades-in 150ms linear 750ms both;
   }
   @keyframes aperture {
-    from {
+    0% {
       --r: 0px;
       --a: 0deg;
+      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
     }
-    to {
+    17% {
+      --r: var(--look, 38vmin);
+      --a: 40deg;
+    }
+    68% {
+      --r: var(--look, 38vmin);
+      --a: 52deg;
+      animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1);
+    }
+    100% {
       --r: 84vmax;
-      --a: 75deg;
+      --a: 100deg;
     }
   }
   @keyframes aperture-wide {
-    from {
+    0% {
       --r: 0px;
       --a: 0deg;
+      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
     }
-    1% {
-      --r: 4px;
+    17% {
+      --r: calc(var(--look, 38vmin) + 4px);
+      --a: 40deg;
     }
-    to {
+    68% {
+      --r: calc(var(--look, 38vmin) + 4px);
+      --a: 52deg;
+      animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1);
+    }
+    100% {
       --r: calc(84vmax + 4px);
-      --a: 75deg;
+      --a: 100deg;
     }
   }
   @keyframes blades-in {
     from {
       opacity: 0;
+    }
+  }
+
+  /* The camera: the page itself moves behind the still aperture. The origin is the middle of the
+     screen, so moving by -zoom * offset brings whatever is at that offset into view. */
+  :global([data-intro='play'] main) {
+    --zoom: 1.6;
+    --side: min(27vw, 390px); /* middle of the screen to either end of the name */
+    --name-y: calc(367px - 50svh);
+    --status-y: calc(590px - 50svh);
+    --status-x: min(28vw, 350px);
+  }
+  /* The zoomed page is wider than the screen: no sideways scrollbar while it moves */
+  :global([data-intro='play']) {
+    overflow-x: clip;
+  }
+  @media (max-width: 1100px) {
+    .intro {
+      --look: 46vmin;
+    }
+    :global([data-intro='play'] main) {
+      --zoom: 1.35;
+      --name-y: calc(250px - 50svh);
+      --status-y: calc(530px - 50svh);
+      --status-x: -20vw;
+    }
+  }
+  @media (max-width: 600px) {
+    :global([data-intro='play'] main) {
+      --name-y: calc(206px - 50svh);
+      --status-y: calc(375px - 50svh);
+      --status-x: -8vw;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-intro='play'] main) {
+      transform-origin: 50% calc(50svh - 57px);
+      animation: look-around 2200ms cubic-bezier(0.5, 0, 0.3, 1) 800ms both;
+    }
+  }
+  @keyframes look-around {
+    0%,
+    16% {
+      transform: translate(calc(var(--zoom) * var(--side)), calc(-1 * var(--zoom) * var(--name-y)))
+        scale(var(--zoom));
+    }
+    38%,
+    42% {
+      transform: translate(
+          calc(-1 * var(--zoom) * var(--side)),
+          calc(-1 * var(--zoom) * var(--name-y))
+        )
+        scale(var(--zoom));
+    }
+    62%,
+    68% {
+      transform: translate(
+          calc(-1 * var(--zoom) * var(--status-x)),
+          calc(-1 * var(--zoom) * var(--status-y))
+        )
+        scale(var(--zoom));
+    }
+    100% {
+      transform: none;
     }
   }
 
@@ -165,8 +247,8 @@ import noise from '../assets/static.png?inline';
     background-size: calc(96 * var(--px)) calc(64 * var(--px));
     image-rendering: pixelated;
     animation:
-      signal 1500ms linear 250ms both,
-      grain 450ms steps(1) 4;
+      signal 650ms linear 150ms both,
+      grain 450ms steps(1) 2;
   }
   @keyframes signal {
     0%,
@@ -219,14 +301,7 @@ import noise from '../assets/static.png?inline';
     color: var(--text);
     font: inherit;
     font-size: 14px;
-    pointer-events: auto;
     cursor: pointer;
-    animation: skip-out 250ms linear 2600ms both;
-  }
-  @keyframes skip-out {
-    to {
-      opacity: 0;
-    }
   }
 </style>
 
