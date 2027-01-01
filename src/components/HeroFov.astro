@@ -63,6 +63,10 @@ const name = blockText(profile.name);
 
 <style>
   .hero {
+    /* The hero stays white: its links opt out of the page's link colour */
+    --link: var(--text);
+    --link-hover: #fff;
+    --link-line: var(--text-3);
     position: relative;
     display: flex;
     /* Fills the first screen on a laptop, without stretching on tall ones */

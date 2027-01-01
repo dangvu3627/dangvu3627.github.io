@@ -9,10 +9,7 @@ const { id, command, word } = Astro.props;
 ---
 
 <h2 class="prompt" id={id}>
-  <span class="prompt__cmd" aria-hidden="true">
-    <span class="prompt__mark">$</span>
-    {command}
-  </span>
+  <span class="prompt__cmd" aria-hidden="true">{`$ ${command}`}</span>
   {word}
 </h2>
 
@@ -22,13 +19,11 @@ const { id, command, word } = Astro.props;
     font-size: clamp(30px, 3.6vw, 42px);
     line-height: 1.2;
     font-weight: 700;
+    color: var(--heading);
   }
   .prompt__cmd {
     font-weight: 400;
     color: var(--text-3);
-  }
-  .prompt__mark {
-    color: var(--accent);
   }
   @media (max-width: 700px) {
     .prompt {

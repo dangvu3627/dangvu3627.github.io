@@ -110,6 +110,7 @@ const main = p.links[0];
     margin-bottom: 12px;
     font-size: 17px;
     line-height: 1.5;
+    color: var(--text-2);
   }
   .proj__note {
     margin: 8px 0 14px;
@@ -136,6 +137,7 @@ const main = p.links[0];
   }
   /* The title link covers the whole pane; the links below sit above it. */
   .proj__main {
+    color: inherit; /* a title first: the labelled links below carry the link colour */
     text-decoration: none;
   }
   .proj__main::after {

@@ -54,6 +54,7 @@ import { profile, sections, cta } from '../data/site';
     align-items: center;
     gap: 10px;
     min-height: 44px;
+    color: var(--text);
     text-decoration: none;
   }
   .hud__dot {
@@ -101,12 +102,12 @@ import { profile, sections, cta } from '../data/site';
     pointer-events: none;
     /* One continuous fill: per-label backgrounds left the 4px gaps dark, which
        flashed as a black bar while the clip slid across two links. */
-    background: var(--text);
+    background: var(--line-strong);
     /* Collapsed until hud.ts measures the active link */
     clip-path: inset(4px 100% 4px 0);
   }
   .hud__pill span {
-    color: var(--bg);
+    color: var(--text);
   }
   /* Set by hud.ts after the first measurement, so the pill never animates in on load */
   .hud__pill[data-ready] {

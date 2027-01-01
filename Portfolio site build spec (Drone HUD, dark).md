@@ -57,19 +57,20 @@ public/
 
 ## Design tokens
 
-One near-black ground, off-white text, and a single red accent used only for HUD marks (record dot, crosshair centre, section labels, target brackets, focus ring).
+One near-black ground and grey text, with one job per colour: green for headings, yellow for links, red for camera marks (record dot, target brackets, guide drone, focus ring). The hero is the exception: its name, links and Resume button stay white.
 
 | Token | Value | Use |
 | --- | --- | --- |
 | `--bg` | `#0a0b0c` | Page background |
-| `--surface` | `#0e1012` | Cards |
 | `--surface-2` | `#14171a` | Image placeholders, skill chips |
 | `--line` | `#1c2024` | Section dividers, header border |
-| `--line-card` | `#1f2428` | Card borders |
 | `--line-strong` | `#3a4148` | Secondary button border, card hover border |
-| `--text` | `#eef0f1` | Headings, primary text, HUD lines |
+| `--text` | `#eef0f1` | Hero name, links and Resume button; key facts and skills; HUD lines |
 | `--text-2` | `#b9c0c6` | Body copy, HUD readouts |
 | `--text-3` | `#8d969e` | Meta text (dates, labels); smallest allowed text colour |
+| `--text-card` | `#a6aeb5` | Bullets |
+| `--heading` | `#7dc4a0` | Section and card titles |
+| `--link` | `#f2c14e` | Links and the demo button, outside the hero; `--link-hover` `#ffdc8f` on hover |
 | `--accent` | `#ff3b3b` | HUD marks only, never body text or large fills |
 
 | Type role | Font | Size / line height | Weight |
