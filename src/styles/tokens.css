@@ -18,6 +18,7 @@
 
   --content-max: 1120px;
   --gutter: 24px;
+  --hud-height: 57px; /* HudBar, one row */
   --section-pad: 72px;
 
   /* Interactive state */
@@ -28,6 +29,12 @@
   --dur-target: 200ms;
   --dur-pill: 250ms;
   --image-outline: oklch(1 0 0 / 0.1);
+}
+
+@media (max-width: 860px) {
+  :root {
+    --hud-height: 105px; /* two rows */
+  }
 }
 
 @media (max-width: 600px) {

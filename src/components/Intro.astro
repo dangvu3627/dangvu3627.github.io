@@ -178,8 +178,10 @@ import noise from '../assets/static.png?inline';
   :global([data-intro='play'] main) {
     --zoom: 1.6;
     --side: min(27vw, 390px); /* middle of the screen to either end of the name */
-    --name-y: calc(367px - 50svh);
-    --status-y: calc(590px - 50svh);
+    /* The hero fills the screen: its name sits at a fixed distance from the middle, and on wide
+       screens the availability line from the bottom */
+    --name-y: 29px;
+    --status-y: calc(50svh - 78px);
     --status-x: min(28vw, 350px);
   }
   /* The zoomed page is wider than the screen: no sideways scrollbar while it moves */
@@ -192,21 +194,21 @@ import noise from '../assets/static.png?inline';
     }
     :global([data-intro='play'] main) {
       --zoom: 1.35;
-      --name-y: calc(250px - 50svh);
-      --status-y: calc(530px - 50svh);
+      --name-y: -62px;
+      --status-y: 184px;
       --status-x: -20vw;
     }
   }
   @media (max-width: 600px) {
     :global([data-intro='play'] main) {
-      --name-y: calc(206px - 50svh);
-      --status-y: calc(375px - 50svh);
+      --name-y: -45px;
+      --status-y: 149px;
       --status-x: -8vw;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
     :global([data-intro='play'] main) {
-      transform-origin: 50% calc(50svh - 57px);
+      transform-origin: 50% calc(50svh - var(--hud-height));
       animation: look-around 2200ms cubic-bezier(0.5, 0, 0.3, 1) 800ms both;
     }
   }
