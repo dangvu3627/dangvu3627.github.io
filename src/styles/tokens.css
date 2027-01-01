@@ -8,9 +8,9 @@
   --text-3: #8d969e;
   --text-card: #a6aeb5; /* bullets */
   /* One job per colour */
-  --heading: #7dc4a0; /* section and card titles */
-  --link: #f2c14e; /* anything you can click */
-  --link-hover: #ffdc8f;
+  --heading: #f2c14e; /* section and card titles */
+  --link: #7dc4a0; /* anything you can click */
+  --link-hover: #b0e3c9;
   --accent: #ff3b3b; /* camera marks, drone, focus ring */
 
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;

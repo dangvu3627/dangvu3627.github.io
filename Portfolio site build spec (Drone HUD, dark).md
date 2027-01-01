@@ -57,7 +57,7 @@ public/
 
 ## Design tokens
 
-One near-black ground and grey text, with one job per colour: green for headings, yellow for links, red for camera marks (record dot, target brackets, guide drone, focus ring). The hero is the exception: its name, links and Resume button stay white.
+One near-black ground and grey text, with one job per colour: yellow for headings, green for links, red for camera marks (record dot, target brackets, guide drone, focus ring). The hero is the exception: its name, links and Resume button stay white.
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -69,8 +69,8 @@ One near-black ground and grey text, with one job per colour: green for headings
 | `--text-2` | `#b9c0c6` | Body copy, HUD readouts |
 | `--text-3` | `#8d969e` | Meta text (dates, labels); smallest allowed text colour |
 | `--text-card` | `#a6aeb5` | Bullets |
-| `--heading` | `#7dc4a0` | Section and card titles |
-| `--link` | `#f2c14e` | Links and the demo button, outside the hero; `--link-hover` `#ffdc8f` on hover |
+| `--heading` | `#f2c14e` | Section and card titles |
+| `--link` | `#7dc4a0` | Links and the demo button, outside the hero; `--link-hover` `#b0e3c9` on hover |
 | `--accent` | `#ff3b3b` | HUD marks only, never body text or large fills |
 
 | Type role | Font | Size / line height | Weight |
